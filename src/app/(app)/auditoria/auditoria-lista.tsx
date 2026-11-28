@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,12 @@ export function AuditoriaLista({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Auditoria</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Auditoria</h1>
+        <Link href="/auditoria/erros" className="text-primary text-sm hover:underline">
+          Erros do servidor
+        </Link>
+      </div>
 
       <Card>
         <CardContent>

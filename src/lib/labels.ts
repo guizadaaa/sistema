@@ -124,4 +124,5 @@ export const TIPO_NOTIFICACAO_LABELS: Record<TipoNotificacao, string> = {
   delegacao_expirando: "Delegação expirando",
   vendas_importadas: "Vendas atualizadas",
   prioridade_alta: "Prioridade alta",
+  erro_servidor: "Erro no servidor",
 };
