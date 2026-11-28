@@ -1088,6 +1088,10 @@ export interface Database {
         Args: { p_rota: string; p_metodo: string; p_mensagem: string; p_digest?: string | null; p_usuario_id?: string | null };
         Returns: string;
       };
+      uso_armazenamento: {
+        Args: Record<string, never>;
+        Returns: { banco_bytes: number; arquivos_bytes: number }[];
+      };
       casos_lista_pagina: {
         Args: {
           p_status?: StatusCaso | null;
