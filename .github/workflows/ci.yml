@@ -52,5 +52,16 @@ jobs:
         run: |
           sudo systemctl start postgresql.service
           until sudo -u postgres pg_isready -q; do sleep 1; done
-          sudo -u postgres psql -tAc "select version()"
+          # Senha local só deste runner descartável, para conectar por TCP.
+          sudo -u postgres psql -tAc "alter user postgres password 'postgres'; select version()"
+      # O psql roda como o usuário do runner (o usuário "postgres" do sistema
+      # não lê os arquivos do checkout em /home/runner), conectado como o
+      # superusuário postgres por TCP — o script aceita PSQL/CREATEDB/DROPDB.
       - run: npm run test:rls
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PSQL: psql
+          CREATEDB: createdb
+          DROPDB: dropdb
