@@ -8,7 +8,8 @@
 -- cookies, headers ou dados de cliente.
 --
 -- registrar_erro_servidor(...) — só service_role (o servidor grava):
---   1. grava o erro;
+--   1. grava o erro (o mesmo digest na mesma rota em 1 minuto conta uma vez:
+--      o Next chama onRequestError mais de uma vez por requisição);
 --   2. apaga os registros com mais de 30 dias (retenção na própria gravação);
 --   3. avisa no sino de cada adm_master ativo, no máximo 1 vez por rota a
 --      cada 1 hora: "Erro em /clientes (3× na última hora)".
@@ -60,6 +61,19 @@ declare
   v_rota text := left(coalesce(nullif(p_rota, ''), '/'), 300);
   v_vezes integer;
 begin
+  -- O Next chama onRequestError mais de uma vez para a mesma requisição
+  -- (render do RSC e do HTML): o mesmo digest na mesma rota dentro de 1
+  -- minuto é o mesmo erro — não grava de novo nem conta duas vezes.
+  if p_digest is not null then
+    select e.id into v_id
+    from public.erros_servidor e
+    where e.digest = left(p_digest, 100) and e.rota = v_rota and e.quando > now() - interval '1 minute'
+    limit 1;
+    if v_id is not null then
+      return v_id;
+    end if;
+  end if;
+
   insert into public.erros_servidor (rota, metodo, mensagem, digest, usuario_id)
   values (
     v_rota,

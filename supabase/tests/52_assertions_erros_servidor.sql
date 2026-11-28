@@ -30,7 +30,12 @@ select public.registrar_erro_servidor('/clientes', 'GET', 'Falha 1', 'dig-1', '0
 select public.registrar_erro_servidor('/clientes', 'POST', 'Falha 2', 'dig-2', null);
 select public.registrar_erro_servidor('/clientes', 'GET', 'Falha 3', 'dig-3', '99999999-9999-9999-9999-999999999999');
 select public.registrar_erro_servidor('/casos', 'GET', 'Falha casos', 'dig-4', null);
+-- A mesma requisição chega de novo (render do RSC e do HTML): não duplica.
+select public.registrar_erro_servidor('/casos', 'GET', 'Falha casos', 'dig-4', null);
 reset role;
+
+select public._test_assert('mesmo digest na mesma rota em 1 minuto conta uma vez',
+  (select count(*) = 1 from public.erros_servidor where digest = 'dig-4'));
 
 select public._test_assert('erro forçado grava rota, método, mensagem, digest e usuário (inexistente vira null)',
   (select count(*) = 3 from public.erros_servidor where rota = '/clientes')

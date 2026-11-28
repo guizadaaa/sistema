@@ -20,6 +20,8 @@ export type PrioridadeHistoricoComNome = PrioridadeHistoricoRow & { alteradoPorN
 export type HistoricoComNome = StatusHistoricoComDuracaoRow & { alteradoPorNome: string };
 export type ComplementoComNome = ComplementoRow & { criadoPorNome: string };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type ImagemDescricao = { id: string; nome: string; url: string };
 
 export type DetalheCaso = {
@@ -48,6 +50,8 @@ export type DetalheCaso = {
  * enumeração de ids).
  */
 export async function buscarDetalheCaso(id: string): Promise<DetalheCaso | null> {
+  // Id que nem é UUID (ex.: /casos/999999): "não encontrado", não erro de banco.
+  if (!UUID.test(id)) return null;
   const supabase = await createClient();
 
   const { data: caso, error: casoError } = await supabase.from("casos").select("*").eq("id", id).maybeSingle();
