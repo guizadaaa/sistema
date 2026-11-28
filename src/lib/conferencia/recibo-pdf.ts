@@ -1,7 +1,9 @@
 import { hojeSaoPaulo } from "@/lib/linkly/mes";
 import type { FilialCvc } from "@/lib/supabase/types";
 
-// 4 MB: abaixo do teto de ~4,5 MB de corpo de requisição da Vercel.
+// 4 MB: a rota lê o PDF inteiro na memória do servidor (Render Free, 512 MB)
+// antes de enviar ao bucket "recibos" (teto de 5 MB) — e é o limite que a
+// extensão de conferência já respeita.
 export const PDF_RECIBO_MAX_BYTES = 4 * 1024 * 1024;
 
 /** {loja}/{aaaa}/{mm}/{recibo}.pdf — aaaa/mm da data da venda (hoje, se não houver). */
