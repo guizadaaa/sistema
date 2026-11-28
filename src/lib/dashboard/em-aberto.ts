@@ -49,9 +49,13 @@ export function gruposPorGrau<T extends CasoEmAberto>(casos: T[]): GrupoGrau<T>[
   return grupos;
 }
 
-/** "Ver todos →": a lista de Acompanhar Casos na mesma ordem do card. */
+/**
+ * "Ver todos →": por grau abre a lista em aberto na ordem padrão de
+ * Acompanhar Casos (prioridade, prazo, tempo parado); por tempo parado
+ * mantém a ordem do card (ordem=parado).
+ */
 export function hrefVerTodos(modo: ModoEmAberto): string {
-  return modo === "grau" ? "/casos?aberto=1&ordem=prioridade" : "/casos?aberto=1&ordem=parado";
+  return modo === "grau" ? "/casos?aberto=1" : "/casos?aberto=1&ordem=parado";
 }
 
 export function lerModoEmAberto(valor: unknown): ModoEmAberto | undefined {

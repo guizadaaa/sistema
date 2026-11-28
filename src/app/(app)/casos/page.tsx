@@ -1,5 +1,5 @@
 import { requireCurrentUser } from "@/lib/auth/current-user";
-import { lerOrdemFiltro, lerPrazoFiltro } from "@/lib/casos/barra-status";
+import { lerOrdemFiltro, lerPagina, lerPrazoFiltro } from "@/lib/casos/barra-status";
 import { lerPrioridadeFiltro } from "@/lib/casos/prioridade";
 import { contarCasosPorStatus, listarCasos } from "@/lib/casos/listar";
 import { listarCandidatosVendedor } from "@/lib/casos/nomes";
@@ -28,6 +28,7 @@ export default async function CasosPage({
   const aberto = sp.aberto === "1" || undefined;
   const ordem = lerOrdemFiltro(sp.ordem);
   const prioridade = lerPrioridadeFiltro(sp.prioridade);
+  const pagina = lerPagina(sp.pagina);
 
   const mostrarFiltroFilial = usuario.perfil === "adm" || usuario.perfil === "adm_master";
 
@@ -41,12 +42,15 @@ export default async function CasosPage({
 
   const filtros = { status, tipo, filial, vendedor, busca, dataInicio, dataFim, mostrarTeste, prazo, aberto, prioridade, ordem };
   // A barra conta com os mesmos filtros, menos o Status.
-  const [casos, contagem] = await Promise.all([listarCasos(filtros), contarCasosPorStatus({ ...filtros, status: undefined })]);
+  const [paginaCasos, contagem] = await Promise.all([
+    listarCasos(filtros, pagina),
+    contarCasosPorStatus({ ...filtros, status: undefined }),
+  ]);
 
   return (
     <CasosLista
-      casos={casos}
-      filtros={filtros}
+      paginaCasos={paginaCasos}
+      filtros={{ ...filtros, pagina }}
       contagem={contagem}
       candidatosVendedor={candidatosVendedor}
       filialUsuario={usuario.filial ?? undefined}

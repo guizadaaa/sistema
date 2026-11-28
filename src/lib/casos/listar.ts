@@ -6,7 +6,7 @@ import { carregarResolvidoEm } from "@/lib/casos/resolucao";
 import { STATUS_ORDEM } from "@/lib/casos/status";
 import { createClient } from "@/lib/supabase/server";
 import { somenteDigitos } from "@/lib/validation/cpf";
-import { compararPrioridade, grauDoFiltro, type PrioridadeFiltro } from "@/lib/casos/prioridade";
+import { grauDoFiltro, type PrioridadeFiltro } from "@/lib/casos/prioridade";
 import type { FilialCvc, GrauPrioridade, StatusCaso, SubtipoRecadastro, TipoCaso } from "@/lib/supabase/types";
 
 export type FiltrosCasos = {
@@ -171,97 +171,93 @@ async function idsCasosPorBusca(supabase: SupabaseClient, termoBruto: string): P
   return [...ids];
 }
 
-/** aaaa-mm-dd + n dias (data civil, sem fuso). */
-function somarDiasLocal(iso: string, n: number): string {
-  return new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** Casos por página em Acompanhar Casos. */
+export const CASOS_POR_PAGINA = 50;
+
+export type PaginaCasos = {
+  casos: CasoListado[];
+  /** Total de casos com os filtros (todas as páginas). */
+  total: number;
+  pagina: number;
+  porPagina: number;
+};
+
+/** Filtros da tela -> argumentos comuns das funções do banco (lista e barra). */
+function argumentosFiltros(filtros: FiltrosCasos, ids: string[] | null) {
+  return {
+    p_tipo: filtros.tipo ?? null,
+    p_filial: filtros.filial ?? null,
+    p_vendedor: filtros.vendedor ?? null,
+    p_data_inicio: filtros.dataInicio && DATA_FORMATO.test(filtros.dataInicio) ? filtros.dataInicio : null,
+    p_data_fim: filtros.dataFim && DATA_FORMATO.test(filtros.dataFim) ? filtros.dataFim : null,
+    p_teste: Boolean(filtros.mostrarTeste),
+    p_ids: ids,
+    p_prazo: filtros.prazo ?? (filtros.aberto ? "aberto" : null),
+    p_hoje: hojeLocalIso(),
+    p_prioridade: filtros.prioridade ? (grauDoFiltro(filtros.prioridade) ?? 0) : null,
+  };
 }
 
 /**
- * Mais tempo na etapa atual primeiro (casos_tempo_etapa: última entrada em
- * status_historico). Com `porGrau`, antes o grau (Urgente → Sem grau) —
- * a mesma ordem do card "Casos em aberto" da página inicial.
+ * Uma página de Acompanhar Casos, ordenada e paginada no banco
+ * (casos_lista_pagina — mesma visibilidade da RLS de casos). Ordem padrão
+ * (sem `ordem`): não resolvidos primeiro, por prioridade (Urgente → Sem
+ * grau), prazo de vigência mais próximo/vencido e tempo parado na etapa;
+ * depois os resolvidos, do mais recente. `ordem` = "parado" | "prioridade"
+ * substitui a padrão. Depois só busca as linhas dos ids da página (RLS
+ * normal) e devolve na mesma ordem.
  */
-async function ordenarPorTempoNaEtapa(
-  supabase: SupabaseClient,
-  casos: { id: string; protocolo: number; prioridade: GrauPrioridade | null }[],
-  porGrau = false
-): Promise<void> {
-  const { data, error } = await supabase.rpc("casos_tempo_etapa", { p_ids: casos.map((c) => c.id) });
-  if (error) throw error;
-  const desde = new Map((data ?? []).map((d) => [d.id, d.entrou_em]));
-  casos.sort(
-    (a, b) =>
-      (porGrau ? compararPrioridade(a.prioridade, b.prioridade) : 0) ||
-      (desde.get(a.id) ?? "9").localeCompare(desde.get(b.id) ?? "9") ||
-      a.protocolo - b.protocolo
-  );
-}
-
-/**
- * RLS já escopa as linhas por perfil (vendedor só vê as próprias, gerente só
- * da filial, admin vê tudo) — os filtros aqui são só refinamento em cima do
- * que o usuário já pode ver, nunca uma checagem de segurança adicional.
- */
-export async function listarCasos(filtros: FiltrosCasos): Promise<CasoListado[]> {
+export async function listarCasos(filtros: FiltrosCasos, pagina = 1): Promise<PaginaCasos> {
   const supabase = await createClient();
+  const vazio: PaginaCasos = { casos: [], total: 0, pagina, porPagina: CASOS_POR_PAGINA };
 
-  let query = supabase
+  let ids: string[] | null = null;
+  if (filtros.busca?.trim()) {
+    ids = await idsCasosPorBusca(supabase, filtros.busca);
+    if (ids.length === 0) return vazio;
+  }
+
+  const { data: pagina_, error: paginaError } = await supabase.rpc("casos_lista_pagina", {
+    ...argumentosFiltros(filtros, ids),
+    p_status: filtros.status ?? null,
+    p_ordem: filtros.ordem ?? null,
+    p_limite: CASOS_POR_PAGINA,
+    p_offset: (Math.max(1, pagina) - 1) * CASOS_POR_PAGINA,
+  });
+  if (paginaError) throw paginaError;
+  const idsPagina = (pagina_ ?? []).map((l) => l.id);
+  const total = Number(pagina_?.[0]?.total ?? 0);
+  if (idsPagina.length === 0) return vazio;
+
+  const { data: linhas, error } = await supabase
     .from("casos")
     .select(
       "id, protocolo, tipo_caso, cliente_nome, status_atual, prazo_vigencia, filial, criado_em, vendedor_dono, contrato_numero, contrato_origem, subtipo_recadastro, caso_teste, prioridade"
     )
-    .order("criado_em", { ascending: false });
-
-  query = query.eq("caso_teste", Boolean(filtros.mostrarTeste));
-
-  if (filtros.status) query = query.eq("status_atual", filtros.status);
-  if (filtros.tipo) query = query.eq("tipo_caso", filtros.tipo);
-  if (filtros.filial) query = query.eq("filial", filtros.filial);
-  if (filtros.vendedor) query = query.eq("vendedor_dono", filtros.vendedor);
-
-  if (filtros.dataInicio && DATA_FORMATO.test(filtros.dataInicio)) {
-    query = query.gte("criado_em", `${filtros.dataInicio}T00:00:00`);
-  }
-  if (filtros.dataFim && DATA_FORMATO.test(filtros.dataFim)) {
-    query = query.lte("criado_em", `${filtros.dataFim}T23:59:59.999`);
-  }
-
-  if (filtros.prazo === "vencido") {
-    query = query.neq("status_atual", "resolvido").lt("prazo_vigencia", hojeLocalIso());
-  }
-  if (filtros.prazo === "vence5") {
-    const hoje = hojeLocalIso();
-    query = query.neq("status_atual", "resolvido").gte("prazo_vigencia", hoje).lte("prazo_vigencia", somarDiasLocal(hoje, 5));
-  }
-  if (filtros.aberto) query = query.neq("status_atual", "resolvido");
-  if (filtros.prioridade) {
-    const grau = grauDoFiltro(filtros.prioridade);
-    query = grau === null ? query.is("prioridade", null) : query.eq("prioridade", grau);
-  }
-
-  if (filtros.busca?.trim()) {
-    const idsPermitidos = await idsCasosPorBusca(supabase, filtros.busca);
-    if (idsPermitidos.length === 0) return [];
-    query = query.in("id", idsPermitidos);
-  }
-
-  const { data: casos, error } = await query;
+    .in("id", idsPagina);
   if (error) throw error;
-  if (!casos || casos.length === 0) return [];
+  const porId = new Map((linhas ?? []).map((c) => [c.id, c]));
+  const casos = idsPagina.flatMap((id) => {
+    const c = porId.get(id);
+    return c ? [c] : [];
+  });
 
-  if (filtros.ordem) await ordenarPorTempoNaEtapa(supabase, casos, filtros.ordem === "prioridade");
-
-  const nomesPorId = await carregarNomesUsuariosCasos(supabase, casos.map((c) => c.id));
+  const nomesPorId = await carregarNomesUsuariosCasos(supabase, idsPagina);
   const resolvidoEm = await carregarResolvidoEm(
     supabase,
     casos.filter((c) => c.status_atual === "resolvido").map((c) => c.id)
   );
 
-  return casos.map((c) => ({
-    ...c,
-    donoNome: nomesPorId.get(c.vendedor_dono) ?? "—",
-    resolvidoEm: c.status_atual === "resolvido" ? (resolvidoEm.get(c.id) ?? null) : null,
-  }));
+  return {
+    casos: casos.map((c) => ({
+      ...c,
+      donoNome: nomesPorId.get(c.vendedor_dono) ?? "—",
+      resolvidoEm: c.status_atual === "resolvido" ? (resolvidoEm.get(c.id) ?? null) : null,
+    })),
+    total,
+    pagina,
+    porPagina: CASOS_POR_PAGINA,
+  };
 }
 
 export type ContagemStatus = {
@@ -294,19 +290,7 @@ export async function contarCasosPorStatus(filtros: FiltrosCasos): Promise<Conta
     if (ids.length === 0) return vazio;
   }
 
-  const prioridade = filtros.prioridade ? (grauDoFiltro(filtros.prioridade) ?? 0) : null;
-  const { data, error } = await supabase.rpc("casos_contagem_barra", {
-    p_tipo: filtros.tipo ?? null,
-    p_filial: filtros.filial ?? null,
-    p_vendedor: filtros.vendedor ?? null,
-    p_data_inicio: filtros.dataInicio && DATA_FORMATO.test(filtros.dataInicio) ? filtros.dataInicio : null,
-    p_data_fim: filtros.dataFim && DATA_FORMATO.test(filtros.dataFim) ? filtros.dataFim : null,
-    p_teste: Boolean(filtros.mostrarTeste),
-    p_ids: ids,
-    p_prazo: filtros.prazo ?? (filtros.aberto ? "aberto" : null),
-    p_hoje: hojeLocalIso(),
-    p_prioridade: prioridade,
-  });
+  const { data, error } = await supabase.rpc("casos_contagem_barra", argumentosFiltros(filtros, ids));
   if (error) throw error;
 
   for (const linha of data ?? []) {

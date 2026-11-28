@@ -1069,6 +1069,26 @@ export interface Database {
         };
         Returns: { status: StatusCaso; total: number; vencidos: number; vencem_5: number }[];
       };
+      casos_lista_pagina: {
+        Args: {
+          p_status?: StatusCaso | null;
+          p_tipo?: TipoCaso | null;
+          p_filial?: FilialCvc | null;
+          p_vendedor?: string | null;
+          p_data_inicio?: string | null;
+          p_data_fim?: string | null;
+          p_teste?: boolean;
+          p_ids?: string[] | null;
+          p_prazo?: string | null;
+          p_hoje?: string | null;
+          p_prioridade?: number | null;
+          /** null = ordem padrão | "parado" | "prioridade". */
+          p_ordem?: string | null;
+          p_limite?: number;
+          p_offset?: number;
+        };
+        Returns: { id: string; total: number }[];
+      };
       casos_em_aberto_inicio: {
         Args: { p_limite?: number };
         Returns: {

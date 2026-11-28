@@ -20,9 +20,20 @@ export type FiltrosTelaCasos = {
   aberto?: boolean;
   /** Grau de prioridade (prioridade=urgente|alta|media|baixa|sem). */
   prioridade?: PrioridadeFiltro;
-  /** "parado": mais tempo na etapa atual primeiro; "prioridade": Urgente → Sem grau, depois o mais parado. */
+  /**
+   * Sem ordem: a ordem padrão (não resolvidos primeiro, por prioridade, prazo
+   * e tempo parado; depois os resolvidos). "parado": mais tempo na etapa
+   * atual primeiro; "prioridade": Urgente → Sem grau, depois o mais parado.
+   */
   ordem?: OrdemFiltro;
+  /** Página da lista (1 = primeira; não vai para a URL). */
+  pagina?: number;
 };
+
+export function lerPagina(valor: unknown): number {
+  const n = typeof valor === "string" && /^\d{1,5}$/.test(valor) ? Number(valor) : 1;
+  return n >= 1 ? n : 1;
+}
 
 export type OrdemFiltro = "parado" | "prioridade";
 
@@ -36,9 +47,13 @@ export function lerPrazoFiltro(valor: unknown): PrazoFiltro | undefined {
   return valor === "vencido" || valor === "vence5" ? valor : undefined;
 }
 
-/** URL da lista com os filtros atuais e a mudança pedida (undefined remove o filtro). */
+/**
+ * URL da lista com os filtros atuais e a mudança pedida (undefined remove o
+ * filtro). Qualquer mudança que não seja só de página volta para a página 1.
+ */
 export function urlCasos(filtros: FiltrosTelaCasos, mudanca: Partial<FiltrosTelaCasos> = {}): string {
-  const f = { ...filtros, ...mudanca };
+  const soPagina = Object.keys(mudanca).every((k) => k === "pagina");
+  const f = { ...filtros, ...mudanca, pagina: soPagina ? (mudanca.pagina ?? filtros.pagina) : undefined };
   const q = new URLSearchParams();
   if (f.busca) q.set("busca", f.busca);
   if (f.status) q.set("status", f.status);
@@ -52,6 +67,7 @@ export function urlCasos(filtros: FiltrosTelaCasos, mudanca: Partial<FiltrosTela
   if (f.prioridade) q.set("prioridade", f.prioridade);
   if (f.aberto) q.set("aberto", "1");
   if (f.ordem) q.set("ordem", f.ordem);
+  if (f.pagina && f.pagina > 1) q.set("pagina", String(f.pagina));
   const s = q.toString();
   return s ? `/casos?${s}` : "/casos";
 }
