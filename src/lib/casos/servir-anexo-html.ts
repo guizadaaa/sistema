@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ehNomeHtml } from "@/lib/casos/anexo-tipo";
-import { decodificarHtml, limparHtmlAnexo } from "@/lib/casos/html-anexo";
+import { decodificarHtml, limparHtmlAnexo } from "@/lib/casos/sanitizar-html-anexo";
 import { createClient } from "@/lib/supabase/server";
 
 /**

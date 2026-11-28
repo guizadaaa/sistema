@@ -146,7 +146,7 @@ export const ANEXO_TIPOS_DOCUMENTO = [
 // (lib/comprimir-imagem.ts) e costumam virar WebP.
 // text/html: página salva (ex.: tela de erro do Systur). É limpa no
 // servidor antes de gravar e só abre em visualizador isolado (sandbox) —
-// ver lib/casos/html-anexo.ts e casos/[id]/anexos/[anexoId].
+// ver lib/casos/sanitizar-html-anexo.ts e casos/[id]/anexos/[anexoId].
 export const ANEXO_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/html"] as const;
 /** Extensões aceitas como HTML (navegador pode mandar MIME vazio ou application/octet-stream). */
 export const ANEXO_EXTENSOES_HTML = [".html", ".htm"] as const;

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import type { createClient } from "@/lib/supabase/server";
 import { mimeDoAnexo } from "@/lib/casos/anexo-tipo";
-import { decodificarHtml, limparHtmlAnexo } from "@/lib/casos/html-anexo";
+import { decodificarHtml, limparHtmlAnexo } from "@/lib/casos/sanitizar-html-anexo";
 import {
   ANEXO_CACHE_CONTROL_S,
   ANEXO_COMENTARIO_MAXIMO,
