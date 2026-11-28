@@ -7,8 +7,9 @@ import { urlCasos } from "@/lib/casos/barra-status";
 import type { CandidatoVendedor } from "@/lib/casos/opcoes-vendedor";
 import { STATUS_ORDEM } from "@/lib/casos/status";
 import type { FilialCvc, StatusCaso } from "@/lib/supabase/types";
+import { LOJAS } from "@/lib/lojas";
 
-export const LOJAS_INICIO: readonly FilialCvc[] = ["1710", "1714", "1730"];
+export const LOJAS_INICIO: readonly FilialCvc[] = LOJAS;
 /** Os 5 status em aberto, na ordem da lista (Resolvido vai à parte). */
 export const STATUS_ABERTOS = STATUS_ORDEM.filter((s) => s !== "resolvido");
 

@@ -23,10 +23,11 @@ import { TIPOS_CASO } from "@/lib/validation/caso";
 import { BarraStatus } from "./barra-status";
 import { FiltroFilialVendedor } from "./filtro-filial-vendedor";
 import type { FilialCvc, StatusCaso, TipoCaso } from "@/lib/supabase/types";
+import { isLoja, LOJAS } from "@/lib/lojas";
 
 export const STATUS_OPCOES: readonly StatusCaso[] = STATUS_ORDEM;
 
-export const FILIAL_OPCOES: FilialCvc[] = ["1710", "1714", "1730"];
+export const FILIAL_OPCOES: readonly FilialCvc[] = LOJAS;
 
 export function isStatusCaso(v: string): v is StatusCaso {
   return (STATUS_OPCOES as string[]).includes(v);
@@ -35,7 +36,7 @@ export function isTipoCaso(v: string): v is TipoCaso {
   return (TIPOS_CASO as readonly string[]).includes(v);
 }
 export function isFilialCvc(v: string): v is FilialCvc {
-  return (FILIAL_OPCOES as string[]).includes(v);
+  return isLoja(v);
 }
 
 export function CasosLista({

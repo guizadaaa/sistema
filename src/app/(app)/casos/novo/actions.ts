@@ -8,6 +8,7 @@ import { enviarImagensDescricao, validarEEnviarAnexos } from "@/lib/casos/anexos
 import { validarEInserirContratosAdicionais } from "@/lib/casos/contratos-adicionais";
 import { validarEInserirRecibosRecadastrados } from "@/lib/casos/recibos-recadastrados";
 import { casoSchema, tiposCasoPermitidos } from "@/lib/validation/caso";
+import { LOJAS_TEXTO } from "@/lib/lojas";
 
 export type CasoFormValores = {
   tipoCaso?: string;
@@ -59,7 +60,7 @@ function analisarErroCaso(error: PostgrestError): ErroAnalisado {
     // crua do trigger inclui o uuid do dono, técnico demais para o usuário
     // final; aqui vira uma mensagem direta, presa ao campo Contrato.
     if (error.message.includes("não tem filial definida")) {
-      const mensagem = "O número de contrato não começa com um código de filial válido (1710, 1714 ou 1730).";
+      const mensagem = `O número de contrato não começa com um código de filial válido (${LOJAS_TEXTO}).`;
       return { error: mensagem, fieldErrors: { contratoNumero: mensagem } };
     }
     if (error.message.includes("subtipo do Recadastro")) {

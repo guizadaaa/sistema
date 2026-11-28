@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 import type { FilialCvc, PerfilUsuario } from "@/lib/supabase/types";
+import { LOJAS } from "@/lib/lojas";
 
 export const PERFIS_USUARIO: readonly PerfilUsuario[] = ["vendedor", "gerente", "adm", "adm_master"];
-export const FILIAIS_USUARIO: readonly FilialCvc[] = ["1710", "1714", "1730"];
+export const FILIAIS_USUARIO: readonly FilialCvc[] = LOJAS;
 
 // Espelha a constraint usuarios_filial_por_perfil (schema.sql): filial
 // obrigatória para vendedor/gerente, e deve ficar vazia para adm/adm_master.

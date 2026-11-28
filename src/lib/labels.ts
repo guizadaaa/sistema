@@ -14,6 +14,7 @@ import type {
   TipoDocumentoAnexo,
   TipoNotificacao,
 } from "@/lib/supabase/types";
+import { NOME_LOJA } from "@/lib/lojas";
 
 export const PERFIL_LABELS: Record<PerfilUsuario, string> = {
   vendedor: "Vendedor",
@@ -22,11 +23,7 @@ export const PERFIL_LABELS: Record<PerfilUsuario, string> = {
   adm_master: "Adm Master",
 };
 
-export const FILIAL_LABELS: Record<FilialCvc, string> = {
-  "1710": "1710 — Palladium",
-  "1714": "1714 — Batel",
-  "1730": "1730 — São José",
-};
+export const FILIAL_LABELS: Record<FilialCvc, string> = NOME_LOJA;
 
 export const TIPO_CASO_LABELS: Record<TipoCaso, string> = {
   alteracao_data: "Alteração de data",

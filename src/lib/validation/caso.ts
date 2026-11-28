@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { cpfValido, somenteDigitos } from "./cpf";
 import type { FilialCvc, GrauPrioridade, MotivoCaso, PerfilUsuario, SubtipoRecadastro, TipoCaso } from "@/lib/supabase/types";
+import { LOJAS } from "@/lib/lojas";
 
 export const TIPOS_CASO: readonly TipoCaso[] = [
   "alteracao_data",
@@ -162,4 +163,4 @@ export const ANEXO_TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024; // 10 MB — mesmo l
 export const DESCRICAO_IMAGEM_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const DESCRICAO_IMAGENS_MAXIMO = 5;
 
-export const FILIAIS: readonly FilialCvc[] = ["1710", "1714", "1730"];
+export const FILIAIS: readonly FilialCvc[] = LOJAS;

@@ -29,6 +29,7 @@ import type { PerfilUsuario, TipoCaso } from "@/lib/supabase/types";
 import { CampoArquivoAnexo, CampoComentarioAnexo, CLASSE_LINHA_ANEXO } from "../campo-arquivo-anexo";
 import { criarCaso, type CasoFormValores, type CriarCasoState } from "./actions";
 import { DescricaoComImagens } from "./descricao-com-imagens";
+import { LOJAS_TEXTO } from "@/lib/lojas";
 
 const initialState: CriarCasoState = {};
 
@@ -220,7 +221,7 @@ function CasoFormCampos({
     if (valor.length === 0) return undefined;
     if (valor.length < 14) return "Contrato deve ter exatamente 14 números";
     if (semFilial && !FILIAIS_VALIDAS.includes(valor.slice(0, 4))) {
-      return "O número de contrato não começa com um código de filial válido (1710, 1714 ou 1730).";
+      return `O número de contrato não começa com um código de filial válido (${LOJAS_TEXTO}).`;
     }
     return undefined;
   };
