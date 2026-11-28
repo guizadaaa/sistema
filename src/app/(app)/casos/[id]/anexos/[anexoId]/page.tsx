@@ -4,7 +4,7 @@ import { ArrowLeft, FileCode } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { requireCurrentUser } from "@/lib/auth/current-user";
-import { buscarAnexoHtml } from "@/lib/casos/anexo-html";
+import { buscarAnexoHtml } from "@/lib/casos/servir-anexo-html";
 
 /**
  * Visualizador de anexo HTML: a página aparece "como foi salva", num iframe

@@ -3,6 +3,7 @@ import { podeGerarExtratoVendedor } from "@/lib/relatorios/autorizacao";
 import { carregarExtratoVendedor } from "@/lib/relatorios/extrato-vendedor";
 import { gerarExtratoVendedorPdf } from "@/lib/relatorios/extrato-vendedor-pdf";
 import { createClient } from "@/lib/supabase/server";
+import { semAcento } from "@/lib/texto";
 
 /**
  * Escopo (item 4 do backlog de 22/07): vendedor só o próprio extrato;
@@ -35,9 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ven
   }
 
   const pdf = await gerarExtratoVendedorPdf(extrato);
-  const nomeArquivo = extrato.vendedorNome
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  const nomeArquivo = semAcento(extrato.vendedorNome)
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .toLowerCase();
 

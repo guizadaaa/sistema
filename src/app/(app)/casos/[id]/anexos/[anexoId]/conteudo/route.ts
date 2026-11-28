@@ -1,5 +1,5 @@
 import { requireCurrentUser } from "@/lib/auth/current-user";
-import { buscarAnexoHtml, CSP_ANEXO_HTML, lerConteudoAnexoHtml } from "@/lib/casos/anexo-html";
+import { buscarAnexoHtml, CSP_ANEXO_HTML, lerConteudoAnexoHtml } from "@/lib/casos/servir-anexo-html";
 
 /**
  * HTML do anexo, já limpo, para o <iframe sandbox> do visualizador. Nunca a

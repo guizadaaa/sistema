@@ -3,6 +3,8 @@
 // cliente_excursoes.tipos_servico ao receber os dados, e
 // `npm run recalcular-tipos` reaplica em toda a base quando a regra mudar.
 
+import { normalizarTexto } from "@/lib/texto";
+
 /**
  * Termos de TRANSFER no serviço do receptivo (sem acento, maiúsculas). Lista
  * única para completar depois: qualquer um deles marca transfer.
@@ -67,12 +69,7 @@ export type DadosTipoServico = {
 
 /** Maiúsculas, sem acento, espaços simples. */
 function normalizar(texto: string | null | undefined): string {
-  return (texto ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizarTexto(texto, { caixa: "alta", espacos: true });
 }
 
 const contem = (texto: string, termos: string[]) => termos.some((t) => texto.includes(t));

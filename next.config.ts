@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 // Hospedagem: Render (plano Free), com `next build` + `next start` — ver
-// render.yaml e RUNBOOK. Nada aqui é específico de uma plataforma: o mesmo
-// build continua funcionando na Vercel. Sem `output: "standalone"`: ele
+// render.yaml e RUNBOOK. Nada aqui é específico de uma plataforma (o build é
+// o padrão do Next). Sem `output: "standalone"`: ele
 // exige iniciar com `node .next/standalone/server.js` (o `next start`
 // recusa), e no Render o `next start` padrão já basta. A porta vem da
 // variável PORT, que o próprio `next start` lê (e escuta em 0.0.0.0).

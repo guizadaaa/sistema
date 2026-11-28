@@ -5,11 +5,9 @@
 //   {filial}/{arquivo_id}/{titulo-da-oferta}-mini.webp   miniatura do card
 // Sem acento e só com [A-Za-z0-9 ._-] (mesmo padrão validado no banco).
 
-const TAMANHO_MAXIMO = 90;
+import { semAcento } from "@/lib/texto";
 
-function semAcento(texto: string): string {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
+const TAMANHO_MAXIMO = 90;
 
 /** Texto livre -> trecho de nome de arquivo (espaços preservados). */
 export function nomeSeguro(texto: string): string {

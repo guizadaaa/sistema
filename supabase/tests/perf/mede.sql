@@ -99,7 +99,10 @@ begin
   perform perf.medir(p_usuario, 'casos: barra por status (filial 1714)', $q$select * from public.casos_contagem_barra(p_filial => '1714', p_hoje => current_date)$q$);
   perform perf.medir(p_usuario, 'casos: barra por status (só vencidos)', $q$select * from public.casos_contagem_barra(p_prazo => 'vencido', p_hoje => current_date)$q$);
   perform perf.medir(p_usuario, 'casos: barra por status (prioridade Urgente)', $q$select * from public.casos_contagem_barra(p_prioridade => 4::smallint, p_hoje => current_date)$q$);
-  perform perf.medir(p_usuario, 'casos: ordem=prioridade (tempo na etapa dos em aberto)', $q$select * from public.casos_tempo_etapa((select array_agg(id) from public.casos where status_atual <> 'resolvido' and not caso_teste), null)$q$);
+  perform perf.medir(p_usuario, 'casos: lista, página 1 (ordem padrão)', $q$select * from public.casos_lista_pagina(p_hoje => current_date)$q$);
+  perform perf.medir(p_usuario, 'casos: lista, página 2 (ordem padrão)', $q$select * from public.casos_lista_pagina(p_hoje => current_date, p_offset => 50)$q$);
+  perform perf.medir(p_usuario, 'casos: lista, filial 1714 (ordem padrão)', $q$select * from public.casos_lista_pagina(p_filial => '1714', p_hoje => current_date)$q$);
+  perform perf.medir(p_usuario, 'casos: lista, ordem=parado', $q$select * from public.casos_lista_pagina(p_ordem => 'parado', p_hoje => current_date)$q$);
   perform perf.medir(p_usuario, 'exportar CSV (até 20 mil)', $q$select * from public.base_clientes_buscar('{}', 20000, 0)$q$);
 end;
 $$;

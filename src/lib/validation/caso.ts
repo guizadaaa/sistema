@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { cpfValido, somenteDigitos } from "./cpf";
 import type { FilialCvc, GrauPrioridade, MotivoCaso, PerfilUsuario, SubtipoRecadastro, TipoCaso } from "@/lib/supabase/types";
+import { LOJAS } from "@/lib/lojas";
 
 export const TIPOS_CASO: readonly TipoCaso[] = [
   "alteracao_data",
@@ -145,7 +146,7 @@ export const ANEXO_TIPOS_DOCUMENTO = [
 // (lib/comprimir-imagem.ts) e costumam virar WebP.
 // text/html: página salva (ex.: tela de erro do Systur). É limpa no
 // servidor antes de gravar e só abre em visualizador isolado (sandbox) —
-// ver lib/casos/html-anexo.ts e casos/[id]/anexos/[anexoId].
+// ver lib/casos/sanitizar-html-anexo.ts e casos/[id]/anexos/[anexoId].
 export const ANEXO_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/html"] as const;
 /** Extensões aceitas como HTML (navegador pode mandar MIME vazio ou application/octet-stream). */
 export const ANEXO_EXTENSOES_HTML = [".html", ".htm"] as const;
@@ -162,4 +163,4 @@ export const ANEXO_TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024; // 10 MB — mesmo l
 export const DESCRICAO_IMAGEM_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const DESCRICAO_IMAGENS_MAXIMO = 5;
 
-export const FILIAIS: readonly FilialCvc[] = ["1710", "1714", "1730"];
+export const FILIAIS: readonly FilialCvc[] = LOJAS;

@@ -32,8 +32,9 @@ type Etapa =
  * Envio da vitrine (PDF de até 25 MB). Tudo pesado acontece no navegador:
  * pdf.js gera a imagem (WebP) e a miniatura e lê o texto de cada página; a revisão vem em seguida
  * (miniaturas locais) e, ao publicar, o PDF e as imagens sobem direto para o
- * Supabase Storage por URL assinada de upload (o teto de corpo da Vercel é
- * 4,5 MB), já com os nomes legíveis — título da oferta e "{categoria} -
+ * Supabase Storage por URL assinada de upload (os arquivos de até 25 MB não
+ * passam pelo servidor do Render, que é pequeno: 512 MB de memória no plano
+ * Free), já com os nomes legíveis — título da oferta e "{categoria} -
  * {titulo}" —, que são os nomes do "Salvar como". O servidor só gera as
  * URLs e grava a revisão.
  */

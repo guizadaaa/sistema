@@ -1,3 +1,5 @@
+import { dataSaoPaulo, hojeSaoPaulo } from "@/lib/datas/hoje";
+
 // A spec (seção 10) pede destaque visual para "vencendo em breve" e
 // "vencidos", sem definir a janela de "em breve" — 7 dias é um padrão
 // razoável para revisão manual; ajustar aqui se o cliente quiser outro valor.
@@ -12,10 +14,13 @@ export function diasAteVencimento(prazoVigencia: string, hoje: Date = new Date()
   return Math.floor((prazo.getTime() - hojeSemHora.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-/** "Hoje" (aaaa-mm-dd) na mesma régua de diasAteVencimento: data local de quem calcula. */
+/**
+ * "Hoje" (aaaa-mm-dd) em São Paulo, com o fuso explícito (lib/datas/hoje).
+ * Mesma data que diasAteVencimento usa no servidor (TZ de São Paulo) e no
+ * navegador de quem está no Brasil.
+ */
 export function hojeLocalIso(agora: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}`;
+  return hojeSaoPaulo(agora);
 }
 
 export function situacaoPrazoVigencia(prazoVigencia: string, hoje: Date = new Date()): SituacaoPrazo {
@@ -58,12 +63,7 @@ export function descricaoDiasAteVencimento(prazoVigencia: string, hoje: Date = n
 
 /** Data civil (yyyy-mm-dd) de um timestamptz no fuso da operação — evita virar o dia por causa de UTC no servidor. */
 export function dataLocalSaoPaulo(instante: string | Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(instante));
+  return dataSaoPaulo(instante);
 }
 
 export type PrazoResolvido = {

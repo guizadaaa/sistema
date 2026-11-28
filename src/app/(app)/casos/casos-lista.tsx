@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowDown, Plus, Trash2, X } from "lucide-react";
 
@@ -16,17 +17,18 @@ import { PRIORIDADES_DESC, rotuloFiltroPrioridade, SEM_GRAU } from "@/lib/casos/
 import { STATUS_ORDEM } from "@/lib/casos/status";
 import { STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 import { urlCasos, type FiltrosTelaCasos } from "@/lib/casos/barra-status";
-import type { CasoListado, ContagemStatus } from "@/lib/casos/listar";
+import type { ContagemStatus, PaginaCasos } from "@/lib/casos/listar";
 import type { CandidatoVendedor } from "@/lib/casos/opcoes-vendedor";
 import { TIPOS_CASO } from "@/lib/validation/caso";
 
 import { BarraStatus } from "./barra-status";
 import { FiltroFilialVendedor } from "./filtro-filial-vendedor";
 import type { FilialCvc, StatusCaso, TipoCaso } from "@/lib/supabase/types";
+import { isLoja, LOJAS } from "@/lib/lojas";
 
 export const STATUS_OPCOES: readonly StatusCaso[] = STATUS_ORDEM;
 
-export const FILIAL_OPCOES: FilialCvc[] = ["1710", "1714", "1730"];
+export const FILIAL_OPCOES: readonly FilialCvc[] = LOJAS;
 
 export function isStatusCaso(v: string): v is StatusCaso {
   return (STATUS_OPCOES as string[]).includes(v);
@@ -35,11 +37,16 @@ export function isTipoCaso(v: string): v is TipoCaso {
   return (TIPOS_CASO as readonly string[]).includes(v);
 }
 export function isFilialCvc(v: string): v is FilialCvc {
-  return (FILIAL_OPCOES as string[]).includes(v);
+  return isLoja(v);
 }
 
+const ROTULO_ORDEM: Record<NonNullable<FiltrosTelaCasos["ordem"]>, string> = {
+  parado: "mais tempo na etapa",
+  prioridade: "prioridade (Urgente primeiro)",
+};
+
 export function CasosLista({
-  casos,
+  paginaCasos,
   filtros,
   contagem,
   candidatosVendedor,
@@ -47,7 +54,7 @@ export function CasosLista({
   mostrarFiltroFilial,
   ehAdmMaster,
 }: {
-  casos: CasoListado[];
+  paginaCasos: PaginaCasos;
   filtros: FiltrosTelaCasos;
   contagem: ContagemStatus;
   candidatosVendedor: CandidatoVendedor[];
@@ -56,6 +63,15 @@ export function CasosLista({
   mostrarFiltroFilial: boolean;
   ehAdmMaster: boolean;
 }) {
+  const { casos, total, pagina, porPagina } = paginaCasos;
+  const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+  const primeiraLinha = total === 0 ? 0 : (pagina - 1) * porPagina + 1;
+  const ultimaLinha = Math.min(total, pagina * porPagina);
+  // Na ordem padrão, os resolvidos vêm depois: divisória antes do primeiro
+  // resolvido quando há não resolvidos antes dele na mesma página.
+  const indiceDivisoria = filtros.ordem
+    ? -1
+    : casos.findIndex((c, i) => c.status_atual === "resolvido" && i > 0 && casos[i - 1].status_atual !== "resolvido");
   const temFiltroAtivo = Boolean(
     filtros.busca ||
       filtros.status ||
@@ -78,8 +94,6 @@ export function CasosLista({
     filtros.prazo === "vence5" && { rotulo: "Prazo: vencem em até 5 dias (não resolvidos)", tirar: { prazo: undefined } },
     filtros.aberto && { rotulo: "Só em aberto (não resolvidos)", tirar: { aberto: undefined } },
     filtros.prioridade && { rotulo: `Prioridade: ${rotuloFiltroPrioridade(filtros.prioridade)}`, tirar: { prioridade: undefined } },
-    filtros.ordem === "parado" && { rotulo: "Ordem: mais tempo na etapa", tirar: { ordem: undefined } },
-    filtros.ordem === "prioridade" && { rotulo: "Ordem: prioridade (Urgente primeiro)", tirar: { ordem: undefined } },
   ] as (Extra | false | undefined)[]).filter((x): x is Extra => Boolean(x));
 
   return (
@@ -226,10 +240,37 @@ export function CasosLista({
       <BarraStatus contagem={contagem} filtros={filtros} />
 
       <Card>
-        <CardContent className="overflow-x-auto">
+        <CardContent className="flex flex-col gap-2 overflow-x-auto">
+          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs" data-testid="ordem-lista">
+            <span>
+              {filtros.ordem ? (
+                <>
+                  Ordenado por {ROTULO_ORDEM[filtros.ordem]} ·{" "}
+                  <Link href={urlCasos(filtros, { ordem: undefined })} className="text-primary hover:underline" data-testid="ordem-padrao">
+                    Ordem padrão
+                  </Link>
+                </>
+              ) : (
+                "Ordenado por prioridade · não resolvidos primeiro"
+              )}
+            </span>
+            {total > 0 && (
+              <span data-testid="intervalo-lista">
+                {primeiraLinha}–{ultimaLinha} de {total.toLocaleString("pt-BR")}
+              </span>
+            )}
+          </div>
           {casos.length === 0 ? (
             <p className="text-muted-foreground text-sm">
               {filtros.mostrarTeste ? "Nenhum caso de teste encontrado." : "Nenhum caso encontrado."}
+              {pagina > 1 && (
+                <>
+                  {" "}
+                  <Link href={urlCasos(filtros, { pagina: 1 })} className="text-primary hover:underline">
+                    Voltar à primeira página
+                  </Link>
+                </>
+              )}
             </p>
           ) : (
             <table className="w-full text-sm">
@@ -256,8 +297,16 @@ export function CasosLista({
                 </tr>
               </thead>
               <tbody>
-                {casos.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0 hover:bg-accent/50">
+                {casos.map((c, i) => (
+                  <Fragment key={c.id}>
+                  {i === indiceDivisoria && (
+                    <tr data-testid="divisoria-resolvidos" aria-hidden>
+                      <td colSpan={8} className="text-muted-foreground pt-4 pb-1 text-xs font-medium tracking-wide uppercase">
+                        Resolvidos
+                      </td>
+                    </tr>
+                  )}
+                  <tr className="border-b last:border-0 hover:bg-accent/50" data-testid="linha-caso" data-status={c.status_atual}>
                     <td className="py-2 pr-4">
                       <div className="flex items-center gap-2">
                         <Link href={`/casos/${c.id}`} className="font-medium hover:underline">
@@ -293,9 +342,37 @@ export function CasosLista({
                       />
                     </td>
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
+          )}
+          {totalPaginas > 1 && (
+            <nav className="flex items-center justify-end gap-2 pt-2 text-sm" aria-label="Páginas" data-testid="paginacao">
+              {pagina > 1 ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={urlCasos(filtros, { pagina: pagina - 1 })}>Anterior</Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  Anterior
+                </Button>
+              )}
+              <span className="text-muted-foreground">
+                Página {pagina} de {totalPaginas}
+              </span>
+              {pagina < totalPaginas ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={urlCasos(filtros, { pagina: pagina + 1 })} data-testid="proxima-pagina">
+                    Próxima
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  Próxima
+                </Button>
+              )}
+            </nav>
           )}
         </CardContent>
       </Card>

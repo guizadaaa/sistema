@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lerOrdemFiltro, segmentosStatus, statusAoClicar, urlCasos } from "./barra-status";
+import { lerOrdemFiltro, lerPagina, segmentosStatus, statusAoClicar, urlCasos } from "./barra-status";
 
 describe("barra de status", () => {
   it("segmentos na ordem da lista, zerados inclusive, com percentual", () => {
@@ -39,5 +39,20 @@ describe("urlCasos — prioridade e ordem", () => {
 
   it("lerOrdemFiltro só aceita parado e prioridade", () => {
     expect([lerOrdemFiltro("parado"), lerOrdemFiltro("prioridade"), lerOrdemFiltro("x")]).toEqual(["parado", "prioridade", undefined]);
+  });
+});
+
+describe("urlCasos — página", () => {
+  it("só a mudança de página mantém os filtros e troca a página; qualquer outra volta para a 1", () => {
+    const f = { filial: "1714" as const, pagina: 3 };
+    expect(urlCasos(f)).toBe("/casos?filial=1714&pagina=3");
+    expect(urlCasos(f, { pagina: 4 })).toBe("/casos?filial=1714&pagina=4");
+    expect(urlCasos(f, { pagina: 1 })).toBe("/casos?filial=1714");
+    expect(urlCasos(f, { status: "inicial" })).toBe("/casos?status=inicial&filial=1714");
+    expect(urlCasos(f, { ordem: "parado" })).toBe("/casos?filial=1714&ordem=parado");
+  });
+
+  it("lerPagina aceita só números a partir de 1", () => {
+    expect([lerPagina("2"), lerPagina("0"), lerPagina("-1"), lerPagina("abc"), lerPagina(undefined)]).toEqual([2, 1, 1, 1, 1]);
   });
 });

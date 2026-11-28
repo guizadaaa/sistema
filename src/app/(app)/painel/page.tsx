@@ -15,11 +15,13 @@ import { StatTile } from "@/components/stat-tile";
 import { formatarDias, formatarMoeda } from "@/lib/formatacao";
 import { FILIAL_LABELS, QUEM_PAGA_LABELS, STATUS_LABELS, TIPO_CASO_LABELS } from "@/lib/labels";
 import { carregarMetricasPainel, listarVendedoresParaFiltro, STATUS_ORDEM } from "@/lib/painel/metricas";
+import { carregarUsoArmazenamento } from "@/lib/painel/uso-armazenamento";
 import { STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 import { TIPOS_CASO } from "@/lib/validation/caso";
 import type { FilialCvc } from "@/lib/supabase/types";
 
 import { FILIAL_OPCOES, isFilialCvc } from "../casos/casos-lista";
+import { UsoSupabase } from "./uso-supabase";
 
 const STATUS_MARCOS = STATUS_ORDEM.filter((s) => s !== "inicial");
 
@@ -46,9 +48,10 @@ export default async function PainelPage({
   const dataFim = typeof sp.dataFim === "string" ? sp.dataFim : undefined;
   const mostrarTeste = ehAdmMaster && sp.mostrarTeste === "1";
 
-  const [metricas, vendedoresDisponiveis] = await Promise.all([
+  const [metricas, vendedoresDisponiveis, uso] = await Promise.all([
     carregarMetricasPainel({ filial, vendedorId, dataInicio, dataFim, mostrarTeste }),
     listarVendedoresParaFiltro(filial),
+    ehAdmMaster ? carregarUsoArmazenamento() : Promise.resolve(null),
   ]);
 
   const queryStringExportacao = new URLSearchParams({
@@ -62,7 +65,10 @@ export default async function PainelPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Painel de Gestão</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Painel de Gestão</h1>
+        {uso && <UsoSupabase bancoBytes={uso.bancoBytes} arquivosBytes={uso.arquivosBytes} />}
+      </div>
 
       <Card>
         <CardContent>

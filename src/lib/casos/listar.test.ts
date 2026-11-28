@@ -12,7 +12,23 @@ function criarSupabaseFake(tabelas: Record<string, Row[]>) {
     // nomes_usuarios_casos: no banco real só devolve nomes de participantes
     // de casos visíveis (testado em supabase/tests/17_*); aqui basta
     // devolver (id, nome) dos donos dos casos pedidos.
-    rpc(funcao: string, args: { p_caso_ids: string[] }) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- argumentos variam por função
+    rpc(funcao: string, args: any) {
+      // casos_lista_pagina: no banco filtra, ordena e pagina (ordem testada em
+      // supabase/tests/51_*); aqui só aplica os filtros que este teste usa,
+      // na ordem dos dados.
+      if (funcao === "casos_lista_pagina") {
+        const linhas = (tabelas.casos ?? []).filter(
+          (c) =>
+            c.caso_teste === Boolean(args.p_teste) &&
+            (!args.p_ids || args.p_ids.includes(c.id)) &&
+            (!args.p_vendedor || c.vendedor_dono === args.p_vendedor) &&
+            (!args.p_data_inicio || String(c.criado_em) >= `${args.p_data_inicio}T00:00:00`) &&
+            (!args.p_data_fim || String(c.criado_em) <= `${args.p_data_fim}T23:59:59.999`)
+        );
+        const pagina = linhas.slice(args.p_offset, args.p_offset + args.p_limite);
+        return Promise.resolve({ data: pagina.map((c) => ({ id: c.id, total: linhas.length })), error: null });
+      }
       if (funcao !== "nomes_usuarios_casos") throw new Error(`rpc inesperada: ${funcao}`);
       const donos = new Set(
         (tabelas.casos ?? []).filter((c) => args.p_caso_ids.includes(c.id as string)).map((c) => c.vendedor_dono)
@@ -130,51 +146,51 @@ beforeEach(() => {
 describe("listarCasos — busca geral (bug B1)", () => {
   it("nome de cliente com parênteses não quebra a busca (antes: .or() cru interpolava o termo)", async () => {
     const resultado = await listarCasos({ busca: "Maria (Filial Centro)" });
-    expect(resultado.map((c) => c.id)).toEqual(["c1"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c1"]);
   });
 
   it("busca por protocolo numérico", async () => {
     const resultado = await listarCasos({ busca: "101" });
-    expect(resultado.map((c) => c.id)).toEqual(["c2"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c2"]);
   });
 
   it("busca geral acha pelo contrato adicional, não só o principal", async () => {
     const resultado = await listarCasos({ busca: "9999" });
-    expect(resultado.map((c) => c.id)).toEqual(["c2"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c2"]);
   });
 
   it("busca geral com 11 dígitos casa por CPF (com ou sem máscara)", async () => {
     const resultado = await listarCasos({ busca: "111.444.777-35" });
-    expect(resultado.map((c) => c.id)).toEqual(["c1"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c1"]);
   });
 });
 
 describe("listarCasos — filtros novos", () => {
   it("filtro de período exclui casos abertos fora do intervalo", async () => {
     const resultado = await listarCasos({ dataInicio: "2026-06-01", dataFim: "2026-06-30" });
-    expect(resultado.map((c) => c.id)).toEqual(["c2"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c2"]);
   });
 
   it("busca + período combinados são interseção (AND), não união", async () => {
     const resultado = await listarCasos({ busca: "Maria", dataInicio: "2026-06-01", dataFim: "2026-06-30" });
-    expect(resultado).toEqual([]);
+    expect(resultado.casos).toEqual([]);
   });
 });
 
 describe("listarCasos — casos de teste", () => {
   it("sem mostrarTeste, casos de teste ficam de fora por padrão", async () => {
     const resultado = await listarCasos({});
-    expect(resultado.map((c) => c.id)).toEqual(["c1", "c2"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c1", "c2"]);
   });
 
   it("com mostrarTeste, aparecem SOMENTE os casos de teste (sem os reais)", async () => {
     const resultado = await listarCasos({ mostrarTeste: true });
-    expect(resultado.map((c) => c.id)).toEqual(["c3"]);
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c3"]);
   });
 
   it("mostrarTeste combina com os demais filtros", async () => {
-    expect((await listarCasos({ mostrarTeste: true, busca: "Caso de Teste" })).map((c) => c.id)).toEqual(["c3"]);
-    expect(await listarCasos({ mostrarTeste: true, busca: "Maria" })).toEqual([]);
+    expect((await listarCasos({ mostrarTeste: true, busca: "Caso de Teste" })).casos.map((c) => c.id)).toEqual(["c3"]);
+    expect((await listarCasos({ mostrarTeste: true, busca: "Maria" })).casos).toEqual([]);
   });
 });
 
@@ -197,9 +213,9 @@ describe("listarCasos — data de resolução", () => {
 
     const resultado = await listarCasos({});
 
-    expect(resultado.find((c) => c.id === "c1")?.resolvidoEm).toBe("2026-08-10T15:00:00Z");
+    expect(resultado.casos.find((c) => c.id === "c1")?.resolvidoEm).toBe("2026-08-10T15:00:00Z");
     // c2 não está Resolvido hoje (status_atual inicial) — histórico antigo não conta.
-    expect(resultado.find((c) => c.id === "c2")?.resolvidoEm).toBeNull();
+    expect(resultado.casos.find((c) => c.id === "c2")?.resolvidoEm).toBeNull();
   });
 });
 
@@ -216,7 +232,7 @@ describe("listarCasos — nome do dono", () => {
 
     const resultado = await listarCasos({});
 
-    expect(resultado.map((c) => c.donoNome)).toEqual(["Vendedor Um", "Vendedor Um"]);
+    expect(resultado.casos.map((c) => c.donoNome)).toEqual(["Vendedor Um", "Vendedor Um"]);
     expect(tabelasLidas).not.toContain("usuarios");
   });
 });
@@ -231,9 +247,9 @@ describe("listarCasos — filtro Vendedor (dono do caso)", () => {
       })
     );
 
-    expect((await listarCasos({ vendedor: "v2" })).map((c) => c.id)).toEqual(["c4"]);
-    expect((await listarCasos({ vendedor: "v1" })).map((c) => c.id)).toEqual(["c1", "c2"]);
-    expect(await listarCasos({ vendedor: "v2", busca: "Maria" })).toEqual([]);
+    expect((await listarCasos({ vendedor: "v2" })).casos.map((c) => c.id)).toEqual(["c4"]);
+    expect((await listarCasos({ vendedor: "v1" })).casos.map((c) => c.id)).toEqual(["c1", "c2"]);
+    expect((await listarCasos({ vendedor: "v2", busca: "Maria" })).casos).toEqual([]);
   });
 });
 
@@ -248,7 +264,7 @@ describe("listarCasos — busca por recibo recadastrado", () => {
       })
     );
 
-    expect((await listarCasos({ busca: "9999000777" })).map((c) => c.id)).toEqual(["c2"]);
+    expect((await listarCasos({ busca: "9999000777" })).casos.map((c) => c.id)).toEqual(["c2"]);
   });
 });
 
@@ -264,7 +280,7 @@ describe("listarCasos — busca por contrato de origem", () => {
     );
 
     const resultado = await listarCasos({ busca: "5555000001" });
-    expect(resultado.map((c) => c.id)).toEqual(["c5"]);
-    expect(resultado[0].contrato_origem).toBe("17105555000001");
+    expect(resultado.casos.map((c) => c.id)).toEqual(["c5"]);
+    expect(resultado.casos[0].contrato_origem).toBe("17105555000001");
   });
 });

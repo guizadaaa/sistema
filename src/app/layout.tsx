@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Gestão de Casos — CVC",
   description: "Sistema de Gestão de Casos Operacionais — CVC",
+  applicationName: "Aura",
+  // iPhone: "Adicionar à Tela de Início" abre como app (ícone em app/apple-icon.png).
+  appleWebApp: { capable: true, title: "Aura", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0a0a0a",
 };
 
 // Aplica a classe "dark" antes da hidratação, direto no <html>, pra não

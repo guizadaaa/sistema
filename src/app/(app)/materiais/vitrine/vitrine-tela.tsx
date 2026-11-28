@@ -26,12 +26,9 @@ import {
 } from "./actions";
 import { EnviarVitrine } from "./enviar-vitrine";
 import { OfertaCard } from "./oferta-card";
+import { normalizarTexto } from "@/lib/texto";
 
 const initialState: VitrineFormState = {};
-
-function semAcento(texto: string): string {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
 
 function NovaCategoriaDialog({ filial, aberto, onOpenChange }: { filial: FilialCvc; aberto: boolean; onOpenChange: (v: boolean) => void }) {
   const [state, formAction, isPending] = useActionState(async (prev: VitrineFormState, formData: FormData) => {
@@ -195,8 +192,8 @@ export function VitrineTela({
   const [novaCategoria, setNovaCategoria] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
-  const termo = semAcento(busca.trim());
-  const ofertasFiltradas = termo ? dados.ofertas.filter((o) => semAcento(o.titulo).includes(termo)) : dados.ofertas;
+  const termo = normalizarTexto(busca.trim(), { caixa: "baixa" });
+  const ofertasFiltradas = termo ? dados.ofertas.filter((o) => normalizarTexto(o.titulo, { caixa: "baixa" }).includes(termo)) : dados.ofertas;
 
   return (
     <div className="flex flex-col gap-4">

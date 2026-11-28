@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodificarHtml, limparHtmlAnexo, temDadoDeSessao } from "./html-anexo";
+import { decodificarHtml, limparHtmlAnexo, temDadoDeSessao } from "./sanitizar-html-anexo";
 
 describe("limparHtmlAnexo", () => {
   it("tira <script>, on* e javascript:", () => {

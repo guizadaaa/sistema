@@ -4,8 +4,9 @@
 // vendedores_filtro_casos_lojas).
 
 import type { FilialCvc } from "@/lib/supabase/types";
+import { LOJAS } from "@/lib/lojas";
 
-export const LOJAS_VENDEDOR: readonly FilialCvc[] = ["1710", "1714", "1730"];
+export const LOJAS_VENDEDOR: readonly FilialCvc[] = LOJAS;
 
 export type CandidatoVendedor = {
   id: string;

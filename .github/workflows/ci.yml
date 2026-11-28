@@ -1,0 +1,67 @@
+name: CI
+
+# Roda em todo PR para a branch de produção e em cada push nela. O status
+# (✅/❌) aparece no PR antes do merge.
+on:
+  pull_request:
+    branches: [claude/new-session-x4vojn]
+  push:
+    branches: [claude/new-session-x4vojn]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: tsc, lint, vitest e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Valores de exemplo, públicos e falsos: o build não fala com o
+      # Supabase, só precisa que as variáveis existam. Nenhum secret real.
+      NEXT_PUBLIC_SUPABASE_URL: https://exemplo.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: chave-anon-de-exemplo
+      SUPABASE_SERVICE_ROLE_KEY: chave-service-de-exemplo
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Mesma versão do Render (render.yaml: NODE_VERSION 22).
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  rls:
+    name: test:rls (migrations + asserts no Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # O test:rls aplica um mock do Supabase (auth/storage) num Postgres
+      # comum e depois todas as migrations e os asserts — o mesmo que roda
+      # local. Usa o PostgreSQL 16 que já vem no runner (sem Docker nem
+      # `supabase start`, cujo schema auth real conflitaria com o mock).
+      - name: Subir o PostgreSQL do runner
+        run: |
+          sudo systemctl start postgresql.service
+          until sudo -u postgres pg_isready -q; do sleep 1; done
+          # Senha local só deste runner descartável, para conectar por TCP.
+          sudo -u postgres psql -tAc "alter user postgres password 'postgres'; select version()"
+      # O psql roda como o usuário do runner (o usuário "postgres" do sistema
+      # não lê os arquivos do checkout em /home/runner), conectado como o
+      # superusuário postgres por TCP — o script aceita PSQL/CREATEDB/DROPDB.
+      - run: npm run test:rls
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PSQL: psql
+          CREATEDB: createdb
+          DROPDB: dropdb

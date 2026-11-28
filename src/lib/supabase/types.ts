@@ -50,7 +50,7 @@ export type TipoDocumentoAnexo =
   // Descrição, fora da lista de Anexos (20261006000001).
   | "imagem_descricao";
 export type AcaoAuditoria = "insert" | "update" | "delete" | "download_signed_url";
-export type TipoNotificacao = "prazo_vencendo" | "caso_novo" | "delegacao_expirando" | "vendas_importadas" | "prioridade_alta";
+export type TipoNotificacao = "prazo_vencendo" | "caso_novo" | "delegacao_expirando" | "vendas_importadas" | "prioridade_alta" | "erro_servidor";
 
 /** Grau de prioridade do caso: 1 Baixa, 2 Média, 3 Alta, 4 Urgente (20261130000002). */
 export type GrauPrioridade = 1 | 2 | 3 | 4;
@@ -316,6 +316,21 @@ export interface Database {
         Update: Partial<{
           contrato_numero: string;
         }>;
+        Relationships: [];
+      };
+      erros_servidor: {
+        Row: {
+          id: string;
+          quando: string;
+          rota: string;
+          metodo: string;
+          mensagem: string;
+          digest: string | null;
+          usuario_id: string | null;
+        };
+        // Só registrar_erro_servidor (service_role) grava.
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       casos_prioridade_historico: {
@@ -1068,6 +1083,34 @@ export interface Database {
           p_prioridade?: number | null;
         };
         Returns: { status: StatusCaso; total: number; vencidos: number; vencem_5: number }[];
+      };
+      registrar_erro_servidor: {
+        Args: { p_rota: string; p_metodo: string; p_mensagem: string; p_digest?: string | null; p_usuario_id?: string | null };
+        Returns: string;
+      };
+      uso_armazenamento: {
+        Args: Record<string, never>;
+        Returns: { banco_bytes: number; arquivos_bytes: number }[];
+      };
+      casos_lista_pagina: {
+        Args: {
+          p_status?: StatusCaso | null;
+          p_tipo?: TipoCaso | null;
+          p_filial?: FilialCvc | null;
+          p_vendedor?: string | null;
+          p_data_inicio?: string | null;
+          p_data_fim?: string | null;
+          p_teste?: boolean;
+          p_ids?: string[] | null;
+          p_prazo?: string | null;
+          p_hoje?: string | null;
+          p_prioridade?: number | null;
+          /** null = ordem padrão | "parado" | "prioridade". */
+          p_ordem?: string | null;
+          p_limite?: number;
+          p_offset?: number;
+        };
+        Returns: { id: string; total: number }[];
       };
       casos_em_aberto_inicio: {
         Args: { p_limite?: number };

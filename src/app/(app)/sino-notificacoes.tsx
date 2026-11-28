@@ -114,6 +114,10 @@ export function SinoNotificacoes({
                           <Link href="/vendas" className="hover:underline" onClick={() => setAberto(false)}>
                             {n.mensagem}
                           </Link>
+                        ) : n.tipo === "erro_servidor" ? (
+                          <Link href="/auditoria/erros" className="hover:underline" onClick={() => setAberto(false)}>
+                            {n.mensagem}
+                          </Link>
                         ) : n.caso_id ? (
                           <Link href={`/casos/${n.caso_id}`} className="hover:underline" onClick={() => setAberto(false)}>
                             {n.mensagem}

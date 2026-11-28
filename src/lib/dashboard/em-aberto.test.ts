@@ -39,8 +39,8 @@ describe("chave Por grau | Por tempo parado", () => {
     expect(lerModoEmAberto(null)).toBeUndefined();
   });
 
-  it("\"Ver todos\" abre a lista na mesma ordem do card", () => {
-    expect(hrefVerTodos("grau")).toBe("/casos?aberto=1&ordem=prioridade");
+  it("\"Ver todos\": por grau na ordem padrão da lista; por tempo na ordem do card", () => {
+    expect(hrefVerTodos("grau")).toBe("/casos?aberto=1");
     expect(hrefVerTodos("parado")).toBe("/casos?aberto=1&ordem=parado");
   });
 });

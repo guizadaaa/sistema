@@ -3,6 +3,7 @@ import { podeGerarExtratoVendedor } from "@/lib/relatorios/autorizacao";
 import { carregarExtratoVendedor } from "@/lib/relatorios/extrato-vendedor";
 import { gerarExtratoVendedorExcel } from "@/lib/relatorios/extrato-vendedor-excel";
 import { createClient } from "@/lib/supabase/server";
+import { semAcento } from "@/lib/texto";
 
 /** Mesma escopo/autorização do extrato em PDF (../route.ts) — só o formato do arquivo muda. */
 export async function GET(_request: Request, { params }: { params: Promise<{ vendedorId: string }> }) {
@@ -27,9 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ven
   }
 
   const excel = await gerarExtratoVendedorExcel(extrato);
-  const nomeArquivo = extrato.vendedorNome
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  const nomeArquivo = semAcento(extrato.vendedorNome)
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .toLowerCase();
 
