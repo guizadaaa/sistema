@@ -2,6 +2,8 @@
 // Valores aceitos por base_clientes_buscar: 'grupo:ex', 'grupo:site',
 // 'usuario:<uuid>' (equipe atual) ou o nome do Systur de um ex-vendedor.
 
+import { normalizarTexto } from "@/lib/texto";
+
 export const VENDEDOR_EX = "grupo:ex";
 export const VENDEDOR_SITE = "grupo:site";
 
@@ -15,9 +17,8 @@ export type GruposVendedor = {
   site: boolean;
 };
 
-export function semAcento(texto: string): string {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-}
+/** Chave de busca: sem acento, minúsculas, espaços simples. */
+const chaveBusca = (texto: string) => normalizarTexto(texto, { caixa: "baixa", espacos: true });
 
 const ROTULO_EX = "Ex-vendedores (todos)";
 const ROTULO_SITE = "Site / Internet";
@@ -28,8 +29,8 @@ const ROTULO_SITE = "Site / Internet";
  * Com busca: só o que contém o termo, incluindo ex-vendedores individuais.
  */
 export function filtrarOpcoesVendedor(opcoes: OpcaoVendedorBase[], termo: string, loja?: string | null): GruposVendedor {
-  const t = semAcento(termo);
-  const casa = (texto: string) => !t || semAcento(texto).includes(t);
+  const t = chaveBusca(termo);
+  const casa = (texto: string) => !t || chaveBusca(texto).includes(t);
   const porNome = (a: OpcaoVendedorBase, b: OpcaoVendedorBase) => a.rotulo.localeCompare(b.rotulo, "pt-BR");
 
   const atuais = opcoes
