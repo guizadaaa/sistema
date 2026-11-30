@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { BadgePrioridade } from "@/components/badge-prioridade";
 import { Badge } from "@/components/ui/badge";
 import { gruposPorGrau, hrefVerTodos, lerModoEmAberto, MODO_EM_ABERTO_PADRAO, type CasoEmAberto, type ModoEmAberto } from "@/lib/dashboard/em-aberto";
-import { STATUS_LABELS } from "@/lib/labels";
+import { STATUS_LABELS, STATUS_LABELS_CURTOS } from "@/lib/labels";
 import { PRIORIDADE_TEXTO_CLASSES, STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +46,9 @@ function Linha({ caso }: { caso: CasoEmAbertoTela }) {
           <span className="block truncate">{caso.clienteNome}</span>
           <span className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
             <BadgePrioridade grau={caso.prioridade} className="px-1.5 py-0 text-[10px]" />
-            <Badge className={cn("px-1.5 py-0 text-[10px]", STATUS_BADGE_CLASSES[caso.statusAtual])}>{STATUS_LABELS[caso.statusAtual]}</Badge>
+            <Badge className={cn("px-1.5 py-0 text-[10px]", STATUS_BADGE_CLASSES[caso.statusAtual])} title={STATUS_LABELS[caso.statusAtual]}>
+              {STATUS_LABELS_CURTOS[caso.statusAtual]}
+            </Badge>
             {caso.filial}
           </span>
         </span>
@@ -78,14 +80,14 @@ export function CasosEmAberto({ grau, parado }: { grau: CasoEmAbertoTela[]; para
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2" data-testid="casos-em-aberto" data-modo={modo}>
-      <div className="absolute top-4 right-4 flex rounded-md border p-0.5 text-xs" role="group" aria-label="Ordenar casos em aberto" data-testid="chave-em-aberto">
+      <div className="flex self-start rounded-md border p-0.5 text-xs sm:absolute sm:top-4 sm:right-4" role="group" aria-label="Ordenar casos em aberto" data-testid="chave-em-aberto">
         {(["grau", "parado"] as const).map((v) => (
           <button
             key={v}
             type="button"
             aria-pressed={modo === v}
             onClick={() => escolher(v)}
-            className={cn("rounded px-2 py-1", modo === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+            className={cn("rounded px-2 py-1 max-md:min-h-10 max-md:px-3", modo === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
           >
             {v === "grau" ? "Por grau" : "Por tempo parado"}
           </button>

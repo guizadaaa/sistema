@@ -77,28 +77,30 @@ export function FichaUsuario({
           {historico.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhuma transferência registrada.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Quando</th>
-                  <th className="py-2 pr-4 font-medium">De</th>
-                  <th className="py-2 pr-4 font-medium">Para</th>
-                  <th className="py-2 pr-4 font-medium">Feito por</th>
-                  <th className="py-2 pr-4 font-medium">Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historico.map((t) => (
-                  <tr key={t.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4">{dataHora.format(new Date(t.feito_em))}</td>
-                    <td className="py-2 pr-4">{FILIAL_LABELS[t.loja_de]}</td>
-                    <td className="py-2 pr-4">{FILIAL_LABELS[t.loja_para]}</td>
-                    <td className="py-2 pr-4">{t.feito_por_nome}</td>
-                    <td className="py-2 pr-4">{t.observacao ?? "—"}</td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Quando</th>
+                    <th className="py-2 pr-4 font-medium">De</th>
+                    <th className="py-2 pr-4 font-medium">Para</th>
+                    <th className="py-2 pr-4 font-medium">Feito por</th>
+                    <th className="py-2 pr-4 font-medium">Observação</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {historico.map((t) => (
+                    <tr key={t.id} className="border-b last:border-0">
+                      <td className="py-2 pr-4">{dataHora.format(new Date(t.feito_em))}</td>
+                      <td className="py-2 pr-4">{FILIAL_LABELS[t.loja_de]}</td>
+                      <td className="py-2 pr-4">{FILIAL_LABELS[t.loja_para]}</td>
+                      <td className="py-2 pr-4">{t.feito_por_nome}</td>
+                      <td className="py-2 pr-4">{t.observacao ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

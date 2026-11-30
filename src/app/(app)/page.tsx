@@ -66,7 +66,7 @@ export default async function HomePage() {
             testId="pilula-vence5"
           />
         </div>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:flex-wrap [&>*]:max-sm:h-11 [&>*]:max-sm:w-full">
           <Button asChild>
             <Link href="/casos/novo">
               <Plus /> Adicionar caso

@@ -41,29 +41,31 @@ function DetalhesAuditoria({ dadosAntigos, dadosNovos }: { dadosAntigos: unknown
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-muted-foreground border-b text-left">
-            <th className="py-2 pr-4 font-medium">Campo</th>
-            <th className="py-2 pr-4 font-medium">Antes</th>
-            <th className="py-2 pr-4 font-medium">Depois</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chaves.map((chave) => {
-            const antes = formatarValor(antigos[chave]);
-            const depois = formatarValor(novos[chave]);
-            const mudou = antes !== depois;
-            return (
-              <tr key={chave} className="border-b last:border-0">
-                <td className="text-muted-foreground py-2 pr-4">{chave}</td>
-                <td className={`py-2 pr-4 break-all ${mudou ? "text-destructive" : ""}`}>{antes}</td>
-                <td className={`py-2 pr-4 break-all ${mudou ? "font-medium" : ""}`}>{depois}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-muted-foreground border-b text-left">
+              <th className="py-2 pr-4 font-medium">Campo</th>
+              <th className="py-2 pr-4 font-medium">Antes</th>
+              <th className="py-2 pr-4 font-medium">Depois</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chaves.map((chave) => {
+              const antes = formatarValor(antigos[chave]);
+              const depois = formatarValor(novos[chave]);
+              const mudou = antes !== depois;
+              return (
+                <tr key={chave} className="border-b last:border-0">
+                  <td className="text-muted-foreground py-2 pr-4">{chave}</td>
+                  <td className={`py-2 pr-4 break-all ${mudou ? "text-destructive" : ""}`}>{antes}</td>
+                  <td className={`py-2 pr-4 break-all ${mudou ? "font-medium" : ""}`}>{depois}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -135,36 +137,38 @@ export function AuditoriaLista({
           {registros.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhum registro encontrado.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Tabela</th>
-                  <th className="py-2 pr-4 font-medium">Ação</th>
-                  <th className="py-2 pr-4 font-medium">Quem fez</th>
-                  <th className="py-2 pr-4 font-medium">Quando</th>
-                  <th className="py-2 pr-4 font-medium">Detalhes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {registros.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4">{nomeTabela(r.tabela)}</td>
-                    <td className="py-2 pr-4">
-                      <Badge variant="secondary">{ACAO_AUDITORIA_LABELS[r.acao]}</Badge>
-                    </td>
-                    <td className="py-2 pr-4">{r.realizadoPorNome}</td>
-                    <td className="py-2 pr-4">{formatarDataHora(r.realizado_em)}</td>
-                    <td className="py-2 pr-4">
-                      {(r.dados_antigos || r.dados_novos) && (
-                        <Button size="sm" variant="outline" onClick={() => setDetalheAberto(r)}>
-                          Ver detalhes
-                        </Button>
-                      )}
-                    </td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Tabela</th>
+                    <th className="py-2 pr-4 font-medium">Ação</th>
+                    <th className="py-2 pr-4 font-medium">Quem fez</th>
+                    <th className="py-2 pr-4 font-medium">Quando</th>
+                    <th className="py-2 pr-4 font-medium">Detalhes</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {registros.map((r) => (
+                    <tr key={r.id} className="border-b last:border-0">
+                      <td className="py-2 pr-4">{nomeTabela(r.tabela)}</td>
+                      <td className="py-2 pr-4">
+                        <Badge variant="secondary">{ACAO_AUDITORIA_LABELS[r.acao]}</Badge>
+                      </td>
+                      <td className="py-2 pr-4">{r.realizadoPorNome}</td>
+                      <td className="py-2 pr-4">{formatarDataHora(r.realizado_em)}</td>
+                      <td className="py-2 pr-4">
+                        {(r.dados_antigos || r.dados_novos) && (
+                          <Button size="sm" variant="outline" onClick={() => setDetalheAberto(r)}>
+                            Ver detalhes
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

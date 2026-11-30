@@ -75,52 +75,54 @@ function ComprasCliente({ compras }: { compras: CompraCliente[] }) {
   if (compras.length === 0) return <p className="text-muted-foreground text-sm">Nenhuma compra visível.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm" data-testid="compras">
-        <thead className="text-muted-foreground text-left text-xs">
-          <tr className="border-b">
-            <th className="py-1 pr-3 font-medium">Compra</th>
-            <th className="py-1 pr-3 font-medium">Produto</th>
-            <th className="py-1 pr-3 font-medium">Destino</th>
-            <th className="py-1 pr-3 font-medium">Embarque → retorno</th>
-            <th className="py-1 pr-3 font-medium">Tipos</th>
-            <th className="py-1 pr-3 text-right font-medium">Valor</th>
-            <th className="py-1 pr-3 font-medium">Recibo</th>
-            <th className="py-1 pr-3 font-medium">Vendedor</th>
-            <th className="py-1 font-medium">Loja</th>
-          </tr>
-        </thead>
-        <tbody>
-          {compras.map((c) => (
-            <tr key={c.reserva} className="border-b last:border-0 align-top">
-              <td className="py-1.5 pr-3 whitespace-nowrap">{dataBr(c.data_confirmacao) || "—"}</td>
-              <td className="py-1.5 pr-3">
-                <div className="font-medium">{c.descricao ?? c.tipo_produto ?? `Reserva ${c.reserva}`}</div>
-                <div className="text-muted-foreground text-xs">
-                  {c.tipo_produto && c.descricao ? `${c.tipo_produto} · ` : ""}reserva {c.reserva}
-                </div>
-              </td>
-              <td className="py-1.5 pr-3">
-                {c.destino_cidade ? [c.destino_cidade, c.destino_pais].filter(Boolean).join(" · ") : <NaoColetado oque="destino" />}
-              </td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">
-                {dataBr(c.data_viagem) || "—"}
-                {c.data_retorno && c.data_retorno !== c.data_viagem ? ` → ${dataBr(c.data_retorno)}` : ""}
-              </td>
-              <td className="py-1.5 pr-3">
-                <ServicosIcones tipos={c.tipos_servico} />
-              </td>
-              <td className="py-1.5 pr-3 text-right whitespace-nowrap">
-                <Valor valor={c.valor} />
-              </td>
-              <td className="py-1.5 pr-3 whitespace-nowrap">{c.recibo ?? "—"}</td>
-              <td className="py-1.5 pr-3">
-                <Vendedor nome={c.vendedor} categoria={c.vendedor_categoria} />
-              </td>
-              <td className="py-1.5">{c.loja}</td>
+      <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+        <table className="w-full text-sm" data-testid="compras">
+          <thead className="text-muted-foreground text-left text-xs">
+            <tr className="border-b">
+              <th className="py-1 pr-3 font-medium">Compra</th>
+              <th className="py-1 pr-3 font-medium">Produto</th>
+              <th className="py-1 pr-3 font-medium">Destino</th>
+              <th className="py-1 pr-3 font-medium">Embarque → retorno</th>
+              <th className="py-1 pr-3 font-medium">Tipos</th>
+              <th className="py-1 pr-3 text-right font-medium">Valor</th>
+              <th className="py-1 pr-3 font-medium">Recibo</th>
+              <th className="py-1 pr-3 font-medium">Vendedor</th>
+              <th className="py-1 font-medium">Loja</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {compras.map((c) => (
+              <tr key={c.reserva} className="border-b last:border-0 align-top">
+                <td className="py-1.5 pr-3 whitespace-nowrap">{dataBr(c.data_confirmacao) || "—"}</td>
+                <td className="py-1.5 pr-3">
+                  <div className="font-medium">{c.descricao ?? c.tipo_produto ?? `Reserva ${c.reserva}`}</div>
+                  <div className="text-muted-foreground text-xs">
+                    {c.tipo_produto && c.descricao ? `${c.tipo_produto} · ` : ""}reserva {c.reserva}
+                  </div>
+                </td>
+                <td className="py-1.5 pr-3">
+                  {c.destino_cidade ? [c.destino_cidade, c.destino_pais].filter(Boolean).join(" · ") : <NaoColetado oque="destino" />}
+                </td>
+                <td className="py-1.5 pr-3 whitespace-nowrap">
+                  {dataBr(c.data_viagem) || "—"}
+                  {c.data_retorno && c.data_retorno !== c.data_viagem ? ` → ${dataBr(c.data_retorno)}` : ""}
+                </td>
+                <td className="py-1.5 pr-3">
+                  <ServicosIcones tipos={c.tipos_servico} />
+                </td>
+                <td className="py-1.5 pr-3 text-right whitespace-nowrap">
+                  <Valor valor={c.valor} />
+                </td>
+                <td className="py-1.5 pr-3 whitespace-nowrap">{c.recibo ?? "—"}</td>
+                <td className="py-1.5 pr-3">
+                  <Vendedor nome={c.vendedor} categoria={c.vendedor_categoria} />
+                </td>
+                <td className="py-1.5">{c.loja}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

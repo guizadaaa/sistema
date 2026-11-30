@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:rls": "bash scripts/test-rls.sh",
     "recalcular-tipos": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/recalcular-tipos.mjs",
-    "carga-clientes": "bash scripts/carga-clientes.sh"
+    "carga-clientes": "bash scripts/carga-clientes.sh",
+    "test:layout": "node scripts/test-layout.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.7",

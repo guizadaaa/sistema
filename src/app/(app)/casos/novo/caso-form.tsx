@@ -294,7 +294,7 @@ function CasoFormCampos({
     <form action={formAction} onSubmit={validarAntesDeEnviar} className="flex flex-col gap-4">
       <div className="flex flex-col gap-4">
         <SectionTitle icon={User}>Dados do cliente</SectionTitle>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="clienteNome">Nome completo do contratante</Label>
             <Input
@@ -394,7 +394,7 @@ function CasoFormCampos({
         <FieldError mensagem={errosLocais.tipoCaso ?? state.fieldErrors?.tipoCaso} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="contratoNumero">Contrato</Label>
           <Input
@@ -565,7 +565,7 @@ function CasoFormCampos({
       )}
 
       {exigeInadimplencia && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label htmlFor="parcelasEmAberto">Parcelas em aberto</Label>
             <Input

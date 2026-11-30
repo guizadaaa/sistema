@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import type { DateRange } from "react-day-picker";
@@ -26,6 +26,14 @@ function paraIso(data?: Date): string {
  * antes), então o <form method="get"> ao redor continua submetendo do
  * jeito que já submetia, sem precisar de onSubmit nem de JS no servidor.
  */
+// Em tela estreita o calendário mostra 1 mês (2 lado a lado não cabem no celular).
+const TELA_ESTREITA = "(max-width: 639px)";
+const assinarTela = (aviso: () => void) => {
+  const mq = window.matchMedia(TELA_ESTREITA);
+  mq.addEventListener("change", aviso);
+  return () => mq.removeEventListener("change", aviso);
+};
+
 export function DateRangePicker({
   nomeInicio,
   nomeFim,
@@ -39,6 +47,7 @@ export function DateRangePicker({
   valorInicialFim?: string;
   className?: string;
 }) {
+  const meses = useSyncExternalStore(assinarTela, () => (window.matchMedia(TELA_ESTREITA).matches ? 1 : 2), () => 2);
   const [range, setRange] = useState<DateRange | undefined>(
     valorInicialInicio ? { from: paraDataLocal(valorInicialInicio), to: paraDataLocal(valorInicialFim) } : undefined
   );
@@ -67,7 +76,7 @@ export function DateRangePicker({
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar
             mode="range"
-            numberOfMonths={2}
+            numberOfMonths={meses}
             selected={range}
             onSelect={setRange}
             defaultMonth={range?.from}

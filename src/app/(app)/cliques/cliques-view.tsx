@@ -172,27 +172,29 @@ export function TabelaCliquesMes({ linhas, mes }: { linhas: CliquesMes[]; mes: s
         {linhas.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhum clique registrado neste mês.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-4 font-medium">Link</th>
-                <th className="py-2 pr-4 font-medium">Período no mês</th>
-                <th className="py-2 pr-4 font-medium">Cliques</th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => (
-                <tr key={l.mapeamentoId} className="border-b last:border-0">
-                  <td className="py-2 pr-4">{l.shortUrl}</td>
-                  <td className="py-2 pr-4">
-                    {formatarDataBr(l.inicio)} — {l.fim >= hoje ? "hoje" : formatarDataBr(l.fim)}
-                    <NotaContagemParcial desde={l.baseParcial ? l.contagemDesde : null} />
-                  </td>
-                  <td className="py-2 pr-4">{l.cliques}</td>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-4 font-medium">Link</th>
+                  <th className="py-2 pr-4 font-medium">Período no mês</th>
+                  <th className="py-2 pr-4 font-medium">Cliques</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {linhas.map((l) => (
+                  <tr key={l.mapeamentoId} className="border-b last:border-0">
+                    <td className="py-2 pr-4">{l.shortUrl}</td>
+                    <td className="py-2 pr-4">
+                      {formatarDataBr(l.inicio)} — {l.fim >= hoje ? "hoje" : formatarDataBr(l.fim)}
+                      <NotaContagemParcial desde={l.baseParcial ? l.contagemDesde : null} />
+                    </td>
+                    <td className="py-2 pr-4">{l.cliques}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -227,37 +229,39 @@ export function ResumoPorVendedorMes({
             {loja ? `Nenhum clique registrado neste mês em ${FILIAL_LABELS[loja]}.` : "Nenhum clique registrado neste mês."}
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-4 font-medium">Vendedor</th>
-                {mostrarFilial && <th className="py-2 pr-4 font-medium">Filial</th>}
-                <th className="py-2 pr-4 font-medium">Cliques</th>
-                <th className="py-2 pr-4 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {resumo.map((r) => {
-                const query = new URLSearchParams({ vendedorId: r.vendedorId, vendedorNome: r.vendedorNome, mes: parametroMes(mes) });
-                if (loja) query.set("loja", loja);
-                return (
-                  <tr key={r.vendedorId} className="border-b last:border-0 hover:bg-accent/50">
-                    <td className="py-2 pr-4">{r.vendedorNome}</td>
-                    {mostrarFilial && <td className="py-2 pr-4">{FILIAL_LABELS[r.filial]}</td>}
-                    <td className="py-2 pr-4">
-                      {r.totalCliques}
-                      <NotaContagemParcial desde={r.contagemDesde} />
-                    </td>
-                    <td className="py-2 pr-4">
-                      <Link href={`/cliques?${query.toString()}`} className="text-sm font-medium hover:underline">
-                        Ver por link
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-4 font-medium">Vendedor</th>
+                  {mostrarFilial && <th className="py-2 pr-4 font-medium">Filial</th>}
+                  <th className="py-2 pr-4 font-medium">Cliques</th>
+                  <th className="py-2 pr-4 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {resumo.map((r) => {
+                  const query = new URLSearchParams({ vendedorId: r.vendedorId, vendedorNome: r.vendedorNome, mes: parametroMes(mes) });
+                  if (loja) query.set("loja", loja);
+                  return (
+                    <tr key={r.vendedorId} className="border-b last:border-0 hover:bg-accent/50">
+                      <td className="py-2 pr-4">{r.vendedorNome}</td>
+                      {mostrarFilial && <td className="py-2 pr-4">{FILIAL_LABELS[r.filial]}</td>}
+                      <td className="py-2 pr-4">
+                        {r.totalCliques}
+                        <NotaContagemParcial desde={r.contagemDesde} />
+                      </td>
+                      <td className="py-2 pr-4">
+                        <Link href={`/cliques?${query.toString()}`} className="text-sm font-medium hover:underline">
+                          Ver por link
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>

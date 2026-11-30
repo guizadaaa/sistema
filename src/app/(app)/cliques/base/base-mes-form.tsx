@@ -158,103 +158,105 @@ export function BaseMesForm({ mes, links }: { mes: string; links: LinkParaBase[]
           <CardTitle>Prévia</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-2 font-medium"></th>
-                <th className="py-2 pr-4 font-medium">Link</th>
-                <th className="py-2 pr-4 font-medium">Situação</th>
-                <th className="py-2 pr-4 font-medium">Total atual</th>
-                <th className="py-2 pr-4 font-medium">Cliques desde {dia1(mes).slice(0, 5)}</th>
-                <th className="py-2 pr-4 font-medium">Base resultante</th>
-              </tr>
-            </thead>
-            <tbody>
-              {links.map((link) => {
-                const editavel = link.situacao === "sem_base" || link.situacao === "base_manual";
-                const previa = previas.get(link.linkId);
-                const gravado = resultadoPorLink.get(link.linkId);
-                return (
-                  <tr key={link.linkId} className="border-b align-top last:border-0">
-                    <td className="py-2 pr-2">
-                      <Checkbox
-                        aria-label={`Incluir ${link.shortUrl}`}
-                        disabled={!editavel || !previa?.ok}
-                        checked={selecionados.has(link.linkId) && Boolean(previa?.ok)}
-                        onCheckedChange={(marcado) =>
-                          setSelecionados((s) => {
-                            const novo = new Set(s);
-                            if (marcado) novo.add(link.linkId);
-                            else novo.delete(link.linkId);
-                            return novo;
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="py-2 pr-4">
-                      <span className="block">{link.shortUrl}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {FILIAL_LABELS[link.filial]} · {link.tipo === "vitrine" ? "vitrine" : "vendedor"}
-                      </span>
-                    </td>
-                    <td className="py-2 pr-4">
-                      {ROTULO_SITUACAO[link.situacao]}
-                      {link.situacao === "base_manual" && link.baseAtual !== null && (
-                        <span className="text-muted-foreground block text-xs">base atual: {link.baseAtual}</span>
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {link.totalAtual ?? "—"}
-                      {link.totalAtualizadoEm && (
-                        <span className="text-muted-foreground block text-xs">{dataHoraSaoPaulo(link.totalAtualizadoEm)}</span>
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {editavel ? (
-                        <>
-                          <Input
-                            type="number"
-                            min={0}
-                            step={1}
-                            inputMode="numeric"
-                            className="w-32"
-                            aria-label={`Cliques desde o dia 1 em ${link.shortUrl}`}
-                            value={valores[link.linkId] ?? ""}
-                            onChange={(e) => definirValor(link.linkId, e.target.value, "manual")}
-                          />
-                          {fonte[link.linkId] && (
-                            <span className="text-muted-foreground text-xs">
-                              {fonte[link.linkId] === "linkly" ? "do Linkly" : "digitado"}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">
-                      {editavel && previa ? (
-                        previa.ok ? (
-                          <span className="font-medium">{previa.base}</span>
-                        ) : valores[link.linkId] ? (
-                          <span className="text-destructive text-xs">{previa.motivo}</span>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-2 font-medium"></th>
+                  <th className="py-2 pr-4 font-medium">Link</th>
+                  <th className="py-2 pr-4 font-medium">Situação</th>
+                  <th className="py-2 pr-4 font-medium">Total atual</th>
+                  <th className="py-2 pr-4 font-medium">Cliques desde {dia1(mes).slice(0, 5)}</th>
+                  <th className="py-2 pr-4 font-medium">Base resultante</th>
+                </tr>
+              </thead>
+              <tbody>
+                {links.map((link) => {
+                  const editavel = link.situacao === "sem_base" || link.situacao === "base_manual";
+                  const previa = previas.get(link.linkId);
+                  const gravado = resultadoPorLink.get(link.linkId);
+                  return (
+                    <tr key={link.linkId} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-2">
+                        <Checkbox
+                          aria-label={`Incluir ${link.shortUrl}`}
+                          disabled={!editavel || !previa?.ok}
+                          checked={selecionados.has(link.linkId) && Boolean(previa?.ok)}
+                          onCheckedChange={(marcado) =>
+                            setSelecionados((s) => {
+                              const novo = new Set(s);
+                              if (marcado) novo.add(link.linkId);
+                              else novo.delete(link.linkId);
+                              return novo;
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="py-2 pr-4">
+                        <span className="block">{link.shortUrl}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {FILIAL_LABELS[link.filial]} · {link.tipo === "vitrine" ? "vitrine" : "vendedor"}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-4">
+                        {ROTULO_SITUACAO[link.situacao]}
+                        {link.situacao === "base_manual" && link.baseAtual !== null && (
+                          <span className="text-muted-foreground block text-xs">base atual: {link.baseAtual}</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-4">
+                        {link.totalAtual ?? "—"}
+                        {link.totalAtualizadoEm && (
+                          <span className="text-muted-foreground block text-xs">{dataHoraSaoPaulo(link.totalAtualizadoEm)}</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-4">
+                        {editavel ? (
+                          <>
+                            <Input
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              className="w-32"
+                              aria-label={`Cliques desde o dia 1 em ${link.shortUrl}`}
+                              value={valores[link.linkId] ?? ""}
+                              onChange={(e) => definirValor(link.linkId, e.target.value, "manual")}
+                            />
+                            {fonte[link.linkId] && (
+                              <span className="text-muted-foreground text-xs">
+                                {fonte[link.linkId] === "linkly" ? "do Linkly" : "digitado"}
+                              </span>
+                            )}
+                          </>
                         ) : (
                           "—"
-                        )
-                      ) : (
-                        "—"
-                      )}
-                      {gravado && (
-                        <span className={gravado.ok ? "block text-xs text-emerald-600" : "text-destructive block text-xs"}>
-                          {gravado.ok ? `gravada (${gravado.base})` : gravado.erro}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        )}
+                      </td>
+                      <td className="py-2 pr-4">
+                        {editavel && previa ? (
+                          previa.ok ? (
+                            <span className="font-medium">{previa.base}</span>
+                          ) : valores[link.linkId] ? (
+                            <span className="text-destructive text-xs">{previa.motivo}</span>
+                          ) : (
+                            "—"
+                          )
+                        ) : (
+                          "—"
+                        )}
+                        {gravado && (
+                          <span className={gravado.ok ? "block text-xs text-emerald-600" : "text-destructive block text-xs"}>
+                            {gravado.ok ? `gravada (${gravado.base})` : gravado.erro}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button type="button" onClick={() => setConfirmando(true)} disabled={itensParaGravar.length === 0 || gravando}>

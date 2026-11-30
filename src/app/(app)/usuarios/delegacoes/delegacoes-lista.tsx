@@ -209,29 +209,31 @@ function TabelaDelegacoes({
         {delegacoesComStatus.length === 0 ? (
           <p className="text-muted-foreground text-sm">{mensagemVazio}</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-4 font-medium">Gerente</th>
-                <th className="py-2 pr-4 font-medium">Adm master</th>
-                <th className="py-2 pr-4 font-medium">Início</th>
-                <th className="py-2 pr-4 font-medium">Fim</th>
-                <th className="py-2 pr-4 font-medium">Status</th>
-                {podeGerenciar && <th className="py-2 pr-4 font-medium">Ações</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {delegacoesComStatus.map(({ delegacao, status }) => (
-                <DelegacaoRow
-                  key={delegacao.id}
-                  delegacao={delegacao}
-                  status={status}
-                  gerentes={gerentes}
-                  podeGerenciar={podeGerenciar}
-                />
-              ))}
-            </tbody>
-          </table>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-4 font-medium">Gerente</th>
+                  <th className="py-2 pr-4 font-medium">Adm master</th>
+                  <th className="py-2 pr-4 font-medium">Início</th>
+                  <th className="py-2 pr-4 font-medium">Fim</th>
+                  <th className="py-2 pr-4 font-medium">Status</th>
+                  {podeGerenciar && <th className="py-2 pr-4 font-medium">Ações</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {delegacoesComStatus.map(({ delegacao, status }) => (
+                  <DelegacaoRow
+                    key={delegacao.id}
+                    delegacao={delegacao}
+                    status={status}
+                    gerentes={gerentes}
+                    podeGerenciar={podeGerenciar}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -290,7 +292,7 @@ export function DelegacoesLista({
                 </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="inicio">Início (opcional)</Label>
                   <Input id="inicio" name="inicio" type="date" />
