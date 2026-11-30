@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { GavetaFiltros } from "@/components/gaveta-filtros";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PrazoVigencia } from "@/components/prazo-vigencia";
@@ -63,21 +64,15 @@ export default async function PainelPage({
   const statusComCasosTeste = STATUS_ORDEM.filter((s) => (metricas.metricasTeste?.porStatus[s] ?? 0) > 0);
   const tiposOrdenados = [...TIPOS_CASO].sort((a, b) => metricas.porTipo[b] - metricas.porTipo[a]);
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Painel de Gestão</h1>
-        {uso && <UsoSupabase bancoBytes={uso.bancoBytes} arquivosBytes={uso.arquivosBytes} />}
-      </div>
-
-      <Card>
-        <CardContent>
-          <form method="get" className="flex flex-wrap items-end gap-3">
+  const filtrosAplicados = [filial, vendedorId, dataInicio || dataFim, mostrarTeste].filter(Boolean).length;
+  /** Filtros: inline de 768 px para cima e na gaveta no celular (ids com sufixo). */
+  const formulario = (sufixo: "tela" | "celular") => (
+          <form method="get" className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end" data-testid={`form-filtros-${sufixo}`}>
             {mostrarFiltroFilial && (
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-medium">Filial</label>
                 <Select name="filial" defaultValue={filial ?? "todas"}>
-                  <SelectTrigger className="w-40">
+                  <SelectTrigger className="w-full md:w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -95,7 +90,7 @@ export default async function PainelPage({
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium">Vendedor</label>
               <Select name="vendedorId" defaultValue={vendedorId ?? "todos"}>
-                <SelectTrigger className="w-56">
+                <SelectTrigger className="w-full md:w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -110,36 +105,49 @@ export default async function PainelPage({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium" htmlFor="dataInicio">
-                Aberto de
-              </label>
-              <Input id="dataInicio" name="dataInicio" type="date" defaultValue={dataInicio ?? ""} className="w-40" />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium" htmlFor="dataFim">
-                até
-              </label>
-              <Input id="dataFim" name="dataFim" type="date" defaultValue={dataFim ?? ""} className="w-40" />
+              <label className="text-sm font-medium">Aberto entre</label>
+              {/* Seletor de período (o <input type="date"> vazio aparecia em branco no celular). */}
+              <DateRangePicker
+                nomeInicio="dataInicio"
+                nomeFim="dataFim"
+                valorInicialInicio={dataInicio}
+                valorInicialFim={dataFim}
+                className="w-full md:w-auto"
+              />
             </div>
 
             {ehAdmMaster && (
               <div className="flex items-center gap-2">
-                <Checkbox id="mostrarTeste" name="mostrarTeste" value="1" defaultChecked={mostrarTeste} />
-                <Label htmlFor="mostrarTeste" className="text-sm font-normal">
+                <Checkbox id={`mostrarTeste-${sufixo}`} name="mostrarTeste" value="1" defaultChecked={mostrarTeste} />
+                <Label htmlFor={`mostrarTeste-${sufixo}`} className="text-sm font-normal">
                   Mostrar casos de teste
                 </Label>
               </div>
             )}
 
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant={sufixo === "celular" ? "default" : "outline"} className="max-md:h-11">
               Filtrar
             </Button>
           </form>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Painel de Gestão</h1>
+        {uso && <UsoSupabase bancoBytes={uso.bancoBytes} arquivosBytes={uso.arquivosBytes} />}
+      </div>
+
+      <div className="md:hidden">
+        <GavetaFiltros quantidade={filtrosAplicados}>{formulario("celular")}</GavetaFiltros>
+      </div>
+      <Card className="hidden md:flex">
+        <CardContent>
+          {formulario("tela")}
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap [&>*]:max-sm:h-11">
         <Button asChild variant="outline" size="sm">
           <a href={`/painel/exportar/pdf?${queryStringExportacao}`}>
             <FileText /> Exportar PDF
@@ -236,63 +244,67 @@ export default async function PainelPage({
           {metricas.tipoMaisComumPorFilial.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Por loja</h3>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-left">
-                    <th className="py-2 pr-4 font-medium">Filial</th>
-                    <th className="py-2 pr-4 font-medium">Tipo mais comum</th>
-                    <th className="py-2 pr-4 font-medium">Quantidade</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metricas.tipoMaisComumPorFilial.map((f) => (
-                    <tr key={f.filial} className="border-b last:border-0">
-                      <td className="py-2 pr-4">{FILIAL_LABELS[f.filial]}</td>
-                      <td className="py-2 pr-4">{TIPO_CASO_LABELS[f.tipo]}</td>
-                      <td className="py-2 pr-4">{f.quantidade}</td>
+              <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground border-b text-left">
+                      <th className="py-2 pr-4 font-medium">Filial</th>
+                      <th className="py-2 pr-4 font-medium">Tipo mais comum</th>
+                      <th className="py-2 pr-4 font-medium">Quantidade</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {metricas.tipoMaisComumPorFilial.map((f) => (
+                      <tr key={f.filial} className="border-b last:border-0">
+                        <td className="py-2 pr-4">{FILIAL_LABELS[f.filial]}</td>
+                        <td className="py-2 pr-4">{TIPO_CASO_LABELS[f.tipo]}</td>
+                        <td className="py-2 pr-4">{f.quantidade}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           {metricas.tipoMaisComumPorVendedor.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Por vendedor</h3>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-left">
-                    <th className="py-2 pr-4 font-medium">Vendedor</th>
-                    <th className="py-2 pr-4 font-medium">Tipo mais comum</th>
-                    <th className="py-2 pr-4 font-medium">Total de casos</th>
-                    <th className="py-2 pr-4 font-medium">Extrato</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metricas.tipoMaisComumPorVendedor.map((v) => (
-                    <tr key={v.vendedorId} className="border-b last:border-0">
-                      <td className="py-2 pr-4">{v.vendedorNome}</td>
-                      <td className="py-2 pr-4">{TIPO_CASO_LABELS[v.tipo]}</td>
-                      <td className="py-2 pr-4">{v.totalCasos}</td>
-                      <td className="flex items-center gap-1 py-2 pr-4">
-                        <a
-                          href={`/painel/extrato-vendedor/${v.vendedorId}`}
-                          className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm"
-                        >
-                          <Download className="size-3.5" /> PDF
-                        </a>
-                        <a
-                          href={`/painel/extrato-vendedor/${v.vendedorId}/excel`}
-                          className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm"
-                        >
-                          <Download className="size-3.5" /> Excel
-                        </a>
-                      </td>
+              <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground border-b text-left">
+                      <th className="py-2 pr-4 font-medium">Vendedor</th>
+                      <th className="py-2 pr-4 font-medium">Tipo mais comum</th>
+                      <th className="py-2 pr-4 font-medium">Total de casos</th>
+                      <th className="py-2 pr-4 font-medium">Extrato</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {metricas.tipoMaisComumPorVendedor.map((v) => (
+                      <tr key={v.vendedorId} className="border-b last:border-0">
+                        <td className="py-2 pr-4">{v.vendedorNome}</td>
+                        <td className="py-2 pr-4">{TIPO_CASO_LABELS[v.tipo]}</td>
+                        <td className="py-2 pr-4">{v.totalCasos}</td>
+                        <td className="flex items-center gap-1 py-2 pr-4">
+                          <a
+                            href={`/painel/extrato-vendedor/${v.vendedorId}`}
+                            className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm"
+                          >
+                            <Download className="size-3.5" /> PDF
+                          </a>
+                          <a
+                            href={`/painel/extrato-vendedor/${v.vendedorId}/excel`}
+                            className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm"
+                          >
+                            <Download className="size-3.5" /> Excel
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </CardContent>
@@ -323,30 +335,32 @@ export default async function PainelPage({
           {metricas.tempoMedioPorStatusPorFilial.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Por loja</h3>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-left">
-                    <th className="py-2 pr-4 font-medium">Filial</th>
-                    {STATUS_MARCOS.map((status) => (
-                      <th key={status} className="py-2 pr-4 font-medium">
-                        Até {STATUS_LABELS[status]}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {metricas.tempoMedioPorStatusPorFilial.map((f) => (
-                    <tr key={f.filial} className="border-b last:border-0">
-                      <td className="py-2 pr-4">{FILIAL_LABELS[f.filial]}</td>
+              <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground border-b text-left">
+                      <th className="py-2 pr-4 font-medium">Filial</th>
                       {STATUS_MARCOS.map((status) => (
-                        <td key={status} className="py-2 pr-4">
-                          {formatarDias(f.porStatus[status])}
-                        </td>
+                        <th key={status} className="py-2 pr-4 font-medium">
+                          Até {STATUS_LABELS[status]}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {metricas.tempoMedioPorStatusPorFilial.map((f) => (
+                      <tr key={f.filial} className="border-b last:border-0">
+                        <td className="py-2 pr-4">{FILIAL_LABELS[f.filial]}</td>
+                        {STATUS_MARCOS.map((status) => (
+                          <td key={status} className="py-2 pr-4">
+                            {formatarDias(f.porStatus[status])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -354,39 +368,41 @@ export default async function PainelPage({
             <div className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Por vendedor</h3>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] table-fixed text-sm">
-                  <colgroup>
-                    <col className="w-40" />
-                    {STATUS_MARCOS.map((status) => (
-                      <col key={status} className="w-24" />
-                    ))}
-                  </colgroup>
-                  <thead>
-                    <tr className="text-muted-foreground border-b text-left">
-                      <th className="py-2 pr-4 font-medium">Vendedor</th>
+                <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+                  <table className="w-full min-w-[640px] table-fixed text-sm">
+                    <colgroup>
+                      <col className="w-40" />
                       {STATUS_MARCOS.map((status) => (
-                        <th key={status} className="py-2 pr-4 font-medium">
-                          <span className="flex items-center gap-1.5">
-                            <span>Até</span>
-                            <Badge className={STATUS_BADGE_CLASSES[status]}>{STATUS_LABELS[status]}</Badge>
-                          </span>
-                        </th>
+                        <col key={status} className="w-24" />
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {metricas.tempoMedioPorStatusPorVendedor.map((v) => (
-                      <tr key={v.vendedorId} className="border-b last:border-0">
-                        <td className="truncate py-2 pr-4">{v.vendedorNome}</td>
+                    </colgroup>
+                    <thead>
+                      <tr className="text-muted-foreground border-b text-left">
+                        <th className="py-2 pr-4 font-medium">Vendedor</th>
                         {STATUS_MARCOS.map((status) => (
-                          <td key={status} className="py-2 pr-4">
-                            {formatarDias(v.porStatus[status])}
-                          </td>
+                          <th key={status} className="py-2 pr-4 font-medium">
+                            <span className="flex items-center gap-1.5">
+                              <span>Até</span>
+                              <Badge className={STATUS_BADGE_CLASSES[status]}>{STATUS_LABELS[status]}</Badge>
+                            </span>
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {metricas.tempoMedioPorStatusPorVendedor.map((v) => (
+                        <tr key={v.vendedorId} className="border-b last:border-0">
+                          <td className="truncate py-2 pr-4">{v.vendedorNome}</td>
+                          {STATUS_MARCOS.map((status) => (
+                            <td key={status} className="py-2 pr-4">
+                              {formatarDias(v.porStatus[status])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
@@ -402,32 +418,34 @@ export default async function PainelPage({
           {metricas.casosAtencaoPrazo.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhum caso com prazo vencido ou vencendo.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Protocolo</th>
-                  <th className="py-2 pr-4 font-medium">Cliente</th>
-                  <th className="py-2 pr-4 font-medium">Vendedor</th>
-                  <th className="py-2 pr-4 font-medium">Prazo de vigência</th>
-                </tr>
-              </thead>
-              <tbody>
-                {metricas.casosAtencaoPrazo.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0 hover:bg-accent/50">
-                    <td className="py-2 pr-4">
-                      <Link href={`/casos/${c.id}`} className="font-medium hover:underline">
-                        #{c.protocolo}
-                      </Link>
-                    </td>
-                    <td className="py-2 pr-4">{c.clienteNome}</td>
-                    <td className="py-2 pr-4">{c.vendedorNome}</td>
-                    <td className="py-2 pr-4">
-                      <PrazoVigencia prazoVigencia={c.prazoVigencia} statusAtual={c.statusAtual} resolvidoEm={c.resolvidoEm} />
-                    </td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Protocolo</th>
+                    <th className="py-2 pr-4 font-medium">Cliente</th>
+                    <th className="py-2 pr-4 font-medium">Vendedor</th>
+                    <th className="py-2 pr-4 font-medium">Prazo de vigência</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {metricas.casosAtencaoPrazo.map((c) => (
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-accent/50">
+                      <td className="py-2 pr-4">
+                        <Link href={`/casos/${c.id}`} className="font-medium hover:underline">
+                          #{c.protocolo}
+                        </Link>
+                      </td>
+                      <td className="py-2 pr-4">{c.clienteNome}</td>
+                      <td className="py-2 pr-4">{c.vendedorNome}</td>
+                      <td className="py-2 pr-4">
+                        <PrazoVigencia prazoVigencia={c.prazoVigencia} statusAtual={c.statusAtual} resolvidoEm={c.resolvidoEm} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

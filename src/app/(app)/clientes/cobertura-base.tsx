@@ -98,28 +98,30 @@ function JanelasLoja({ janelas }: { janelas: JanelaColeta[] }) {
   return (
     <details className="text-xs">
       <summary className="text-muted-foreground hover:text-foreground cursor-pointer">Ver janelas ({janelas.length})</summary>
-      <table className="mt-1 w-full">
-        <thead className="text-muted-foreground text-left">
-          <tr>
-            <th className="font-medium">Saída</th>
-            <th className="text-right font-medium">Reservas</th>
-            <th className="text-right font-medium">Coletada em</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...janelas]
-            .sort((a, b) => a.de.localeCompare(b.de))
-            .map((j) => (
-              <tr key={j.id}>
-                <td>
-                  de {dataBr(j.de)} a {dataBr(j.ate)}
-                </td>
-                <td className="text-right tabular-nums">{j.reservas.toLocaleString("pt-BR")}</td>
-                <td className="text-right">{dataHoraCurta(j.coletado_em)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+      <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+        <table className="mt-1 w-full">
+          <thead className="text-muted-foreground text-left">
+            <tr>
+              <th className="font-medium">Saída</th>
+              <th className="text-right font-medium">Reservas</th>
+              <th className="text-right font-medium">Coletada em</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...janelas]
+              .sort((a, b) => a.de.localeCompare(b.de))
+              .map((j) => (
+                <tr key={j.id}>
+                  <td>
+                    de {dataBr(j.de)} a {dataBr(j.ate)}
+                  </td>
+                  <td className="text-right tabular-nums">{j.reservas.toLocaleString("pt-BR")}</td>
+                  <td className="text-right">{dataHoraCurta(j.coletado_em)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </details>
   );
 }

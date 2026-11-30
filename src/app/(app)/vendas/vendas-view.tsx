@@ -102,26 +102,28 @@ export function TabelaVendas({ vendas, total }: { vendas: VendaListada[]; total:
         {vendas.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma venda encontrada no período.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-4 font-medium">Data</th>
-                <th className="py-2 pr-4 font-medium">Pagante</th>
-                <th className="py-2 pr-4 font-medium">Produto</th>
-                <th className="py-2 pr-4 font-medium">Valor Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vendas.map((v) => (
-                <tr key={v.id} className="border-b last:border-0">
-                  <td className="py-2 pr-4">{formatarDataBr(v.dataVenda)}</td>
-                  <td className="py-2 pr-4">{v.pagante}</td>
-                  <td className="py-2 pr-4">{v.produto}</td>
-                  <td className="py-2 pr-4">{formatarMoeda(v.valorTotal)}</td>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-4 font-medium">Data</th>
+                  <th className="py-2 pr-4 font-medium">Pagante</th>
+                  <th className="py-2 pr-4 font-medium">Produto</th>
+                  <th className="py-2 pr-4 font-medium">Valor Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {vendas.map((v) => (
+                  <tr key={v.id} className="border-b last:border-0">
+                    <td className="py-2 pr-4">{formatarDataBr(v.dataVenda)}</td>
+                    <td className="py-2 pr-4">{v.pagante}</td>
+                    <td className="py-2 pr-4">{v.produto}</td>
+                    <td className="py-2 pr-4">{formatarMoeda(v.valorTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -155,41 +157,43 @@ export function ResumoPorVendedorTabela({
         {resumo.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma venda encontrada no período.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground border-b text-left">
-                <th className="py-2 pr-4 font-medium">Vendedor</th>
-                {mostrarFiltroFilial && <th className="py-2 pr-4 font-medium">Filial</th>}
-                <th className="py-2 pr-4 font-medium">Vendas</th>
-                <th className="py-2 pr-4 font-medium">Total</th>
-                <th className="py-2 pr-4 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {resumo.map((r) => {
-                const query = new URLSearchParams({
-                  vendedorId: r.vendedorId,
-                  vendedorNome: r.vendedorNome,
-                  ...(filial ? { filial } : {}),
-                  ...(dataInicio ? { dataInicio } : {}),
-                  ...(dataFim ? { dataFim } : {}),
-                });
-                return (
-                  <tr key={r.vendedorId} className="border-b last:border-0 hover:bg-accent/50">
-                    <td className="py-2 pr-4">{r.vendedorNome}</td>
-                    {mostrarFiltroFilial && <td className="py-2 pr-4">{FILIAL_LABELS[r.filial]}</td>}
-                    <td className="py-2 pr-4">{r.quantidade}</td>
-                    <td className="py-2 pr-4">{formatarMoeda(r.total)}</td>
-                    <td className="py-2 pr-4">
-                      <Link href={`/vendas?${query.toString()}`} className="text-sm font-medium hover:underline">
-                        Ver vendas
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="py-2 pr-4 font-medium">Vendedor</th>
+                  {mostrarFiltroFilial && <th className="py-2 pr-4 font-medium">Filial</th>}
+                  <th className="py-2 pr-4 font-medium">Vendas</th>
+                  <th className="py-2 pr-4 font-medium">Total</th>
+                  <th className="py-2 pr-4 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {resumo.map((r) => {
+                  const query = new URLSearchParams({
+                    vendedorId: r.vendedorId,
+                    vendedorNome: r.vendedorNome,
+                    ...(filial ? { filial } : {}),
+                    ...(dataInicio ? { dataInicio } : {}),
+                    ...(dataFim ? { dataFim } : {}),
+                  });
+                  return (
+                    <tr key={r.vendedorId} className="border-b last:border-0 hover:bg-accent/50">
+                      <td className="py-2 pr-4">{r.vendedorNome}</td>
+                      {mostrarFiltroFilial && <td className="py-2 pr-4">{FILIAL_LABELS[r.filial]}</td>}
+                      <td className="py-2 pr-4">{r.quantidade}</td>
+                      <td className="py-2 pr-4">{formatarMoeda(r.total)}</td>
+                      <td className="py-2 pr-4">
+                        <Link href={`/vendas?${query.toString()}`} className="text-sm font-medium hover:underline">
+                          Ver vendas
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>

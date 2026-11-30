@@ -117,9 +117,9 @@ export default async function CliquesPage({
 
       {usuario.perfil === "adm_master" && (
         <Card className="border-dashed">
-          <CardContent className="flex items-center justify-between text-sm">
+          <CardContent className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span className="text-muted-foreground">Cadastro de links, atribuição de vendedores e base do mês.</span>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row [&>*]:max-sm:h-11">
               <Button asChild variant="outline" size="sm">
                 <Link href="/cliques/mapeamento">Ver mapeamento</Link>
               </Button>

@@ -95,35 +95,37 @@ export function MapeamentoLista({
           {mapeamentos.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhum vínculo criado ainda.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Nome na planilha</th>
-                  <th className="py-2 pr-4 font-medium">Loja</th>
-                  <th className="py-2 pr-4 font-medium">Usuário</th>
-                  <th className="py-2 pr-4 font-medium">Período</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mapeamentos.map((m) => (
-                  <tr key={m.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4">{m.nome_planilha}</td>
-                    <td className="py-2 pr-4">{FILIAL_LABELS[m.filial]}</td>
-                    <td className="py-2 pr-4">
-                      {m.usuario_id ? (
-                        <div className="flex flex-col">
-                          <span>{m.usuarioNome}</span>
-                          <span className="text-muted-foreground text-xs">{m.usuarioEmail}</span>
-                        </div>
-                      ) : (
-                        <Badge variant="outline">Sem conta</Badge>
-                      )}
-                    </td>
-                    <td className="py-2 pr-4">{periodoTexto(m.vigente_desde, m.vigente_ate)}</td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Nome na planilha</th>
+                    <th className="py-2 pr-4 font-medium">Loja</th>
+                    <th className="py-2 pr-4 font-medium">Usuário</th>
+                    <th className="py-2 pr-4 font-medium">Período</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {mapeamentos.map((m) => (
+                    <tr key={m.id} className="border-b last:border-0">
+                      <td className="py-2 pr-4">{m.nome_planilha}</td>
+                      <td className="py-2 pr-4">{FILIAL_LABELS[m.filial]}</td>
+                      <td className="py-2 pr-4">
+                        {m.usuario_id ? (
+                          <div className="flex flex-col">
+                            <span>{m.usuarioNome}</span>
+                            <span className="text-muted-foreground text-xs">{m.usuarioEmail}</span>
+                          </div>
+                        ) : (
+                          <Badge variant="outline">Sem conta</Badge>
+                        )}
+                      </td>
+                      <td className="py-2 pr-4">{periodoTexto(m.vigente_desde, m.vigente_ate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -202,7 +202,7 @@ export function DesfechoForm({
           )}
 
           {exigeBanco && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="bancoCodigo">Banco</Label>
                 <Select name="bancoCodigo" required value={bancoCodigo} onValueChange={setBancoCodigo}>
@@ -322,7 +322,7 @@ export function DesfechoForm({
           )}
 
           {exigeValorRemarcacao && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="valorTaxas">Valor das taxas</Label>
                 <CampoMoeda id="valorTaxas" name="valorTaxas" required defaultValue={desfechoParaCorrigir?.valor_taxas} />

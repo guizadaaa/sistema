@@ -72,7 +72,7 @@ export function SinoNotificacoes({
         size="sm"
         onClick={() => setAberto(true)}
         aria-label={naoLidas > 0 ? `Notificações (${naoLidas} não lidas)` : "Notificações"}
-        className="relative"
+        className="relative max-lg:size-11"
       >
         <BellIcon />
         {naoLidas > 0 && (

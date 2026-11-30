@@ -37,32 +37,34 @@ export default async function ErrosServidorPage() {
           {erros.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhum erro registrado.</p>
           ) : (
-            <table className="w-full text-sm" data-testid="lista-erros">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Quando</th>
-                  <th className="py-2 pr-4 font-medium">Rota</th>
-                  <th className="py-2 pr-4 font-medium">Mensagem</th>
-                  <th className="py-2 pr-4 font-medium">Código</th>
-                  <th className="py-2 pr-4 font-medium">Usuário</th>
-                </tr>
-              </thead>
-              <tbody>
-                {erros.map((e) => (
-                  <tr key={e.id} className="border-b align-top last:border-0">
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      {new Date(e.quando).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
-                    </td>
-                    <td className="py-2 pr-4 font-mono text-xs">
-                      {e.metodo} {e.rota}
-                    </td>
-                    <td className="py-2 pr-4">{e.mensagem}</td>
-                    <td className="py-2 pr-4 font-mono text-xs">{e.digest ?? "—"}</td>
-                    <td className="py-2 pr-4">{e.usuario_id ? (nomes.get(e.usuario_id) ?? "—") : "—"}</td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm" data-testid="lista-erros">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Quando</th>
+                    <th className="py-2 pr-4 font-medium">Rota</th>
+                    <th className="py-2 pr-4 font-medium">Mensagem</th>
+                    <th className="py-2 pr-4 font-medium">Código</th>
+                    <th className="py-2 pr-4 font-medium">Usuário</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {erros.map((e) => (
+                    <tr key={e.id} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-4 whitespace-nowrap">
+                        {new Date(e.quando).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                      </td>
+                      <td className="py-2 pr-4 font-mono text-xs">
+                        {e.metodo} {e.rota}
+                      </td>
+                      <td className="py-2 pr-4">{e.mensagem}</td>
+                      <td className="py-2 pr-4 font-mono text-xs">{e.digest ?? "—"}</td>
+                      <td className="py-2 pr-4">{e.usuario_id ? (nomes.get(e.usuario_id) ?? "—") : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -116,22 +116,24 @@ export function MapeamentoLista({
               {loja ? `Nenhum link cadastrado para ${FILIAL_LABELS[loja]}.` : "Nenhum link cadastrado ainda."}
             </p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Loja</th>
-                  <th className="py-2 pr-4 font-medium">Tipo</th>
-                  <th className="py-2 pr-4 font-medium">URL curta</th>
-                  <th className="py-2 pr-4 font-medium">Vendedor atual</th>
-                  <th className="py-2 pr-4 font-medium">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {links.map((link) => (
-                  <LinhaLink key={link.id} link={link} />
-                ))}
-              </tbody>
-            </table>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Loja</th>
+                    <th className="py-2 pr-4 font-medium">Tipo</th>
+                    <th className="py-2 pr-4 font-medium">URL curta</th>
+                    <th className="py-2 pr-4 font-medium">Vendedor atual</th>
+                    <th className="py-2 pr-4 font-medium">Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {links.map((link) => (
+                    <LinhaLink key={link.id} link={link} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -213,31 +215,33 @@ export function MapeamentoLista({
               {loja ? `Nenhum vínculo para links de ${FILIAL_LABELS[loja]}.` : "Nenhum vínculo criado ainda."}
             </p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Link</th>
-                  <th className="py-2 pr-4 font-medium">Vendedor</th>
-                  <th className="py-2 pr-4 font-medium">Período</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historico.map((h) => (
-                  <tr key={h.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4">{h.shortUrl}</td>
-                    <td className="py-2 pr-4">
-                      <div className="flex flex-col">
-                        <span>{h.usuarioNome}</span>
-                        <span className="text-muted-foreground text-xs">{h.usuarioEmail}</span>
-                      </div>
-                    </td>
-                    <td className="py-2 pr-4">
-                      {formatarDataBr(h.vigenteDesde)} — {h.vigenteAte ? formatarDataBr(h.vigenteAte) : "atual"}
-                    </td>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Link</th>
+                    <th className="py-2 pr-4 font-medium">Vendedor</th>
+                    <th className="py-2 pr-4 font-medium">Período</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {historico.map((h) => (
+                    <tr key={h.id} className="border-b last:border-0">
+                      <td className="py-2 pr-4">{h.shortUrl}</td>
+                      <td className="py-2 pr-4">
+                        <div className="flex flex-col">
+                          <span>{h.usuarioNome}</span>
+                          <span className="text-muted-foreground text-xs">{h.usuarioEmail}</span>
+                        </div>
+                      </td>
+                      <td className="py-2 pr-4">
+                        {formatarDataBr(h.vigenteDesde)} — {h.vigenteAte ? formatarDataBr(h.vigenteAte) : "atual"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

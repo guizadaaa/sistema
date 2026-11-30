@@ -55,11 +55,15 @@ export function StatusAcoes({
   return (
     <div className="flex flex-col gap-3">
       {podeAvancarStatus && opcoes.length > 0 && (
-        <div className="flex items-end gap-2">
-          <div className="flex flex-col gap-1">
+        // Celular: fica fixo no rodapé enquanto o card estiver na tela.
+        <div
+          className="bg-card flex items-end gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:border-t max-md:px-6 max-md:py-3"
+          data-testid="avancar-status"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
             <span className="text-sm font-medium">Avançar status</span>
             <Select value={novoStatus} onValueChange={(v) => setNovoStatus(v as StatusCaso)}>
-              <SelectTrigger className="w-56">
+              <SelectTrigger className="w-full max-md:h-11 md:w-56">
                 <SelectValue placeholder="Selecione o próximo status" />
               </SelectTrigger>
               <SelectContent>
@@ -71,7 +75,7 @@ export function StatusAcoes({
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={confirmarAvanco} disabled={!novoStatus || isPending || bloqueadoPorFaltaDeComentario}>
+          <Button className="max-md:h-11" onClick={confirmarAvanco} disabled={!novoStatus || isPending || bloqueadoPorFaltaDeComentario}>
             {isPending ? "Salvando..." : "Confirmar"}
           </Button>
         </div>

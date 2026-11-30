@@ -352,7 +352,7 @@ export function UsuariosLista({
           </CardHeader>
           <CardContent>
             <form action={formAction} className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="nomeCompleto">Nome</Label>
                   <Input id="nomeCompleto" name="nomeCompleto" required />
@@ -363,7 +363,7 @@ export function UsuariosLista({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="perfil">Perfil</Label>
                   <Select
@@ -473,23 +473,25 @@ export function UsuariosLista({
                 {filtros.mostrarInativos ? "Nenhum usuário inativo encontrado." : "Nenhum usuário ativo encontrado."}
               </p>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-left">
-                    <th className="py-2 pr-4 font-medium">Nome</th>
-                    <th className="py-2 pr-4 font-medium">E-mail</th>
-                    <th className="py-2 pr-4 font-medium">Perfil</th>
-                    <th className="py-2 pr-4 font-medium">Filial</th>
-                    <th className="py-2 pr-4 font-medium">Status</th>
-                    {podeEditar && <th className="py-2 pr-4 font-medium">Ações</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {usuarios.map((u) => (
-                    <UsuarioRow key={u.id} usuario={u} podeEditar={podeEditar} />
-                  ))}
-                </tbody>
-              </table>
+              <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-foreground border-b text-left">
+                      <th className="py-2 pr-4 font-medium">Nome</th>
+                      <th className="py-2 pr-4 font-medium">E-mail</th>
+                      <th className="py-2 pr-4 font-medium">Perfil</th>
+                      <th className="py-2 pr-4 font-medium">Filial</th>
+                      <th className="py-2 pr-4 font-medium">Status</th>
+                      {podeEditar && <th className="py-2 pr-4 font-medium">Ações</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usuarios.map((u) => (
+                      <UsuarioRow key={u.id} usuario={u} podeEditar={podeEditar} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </CardContent>

@@ -300,22 +300,24 @@ export function VendedoresSysturLista({
           {visiveis.length === 0 ? (
             <p className="text-muted-foreground text-sm">Nenhum nome encontrado com estes filtros.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2 pr-4 font-medium">Nome no Systur</th>
-                  <th className="py-2 pr-4 font-medium">Loja</th>
-                  <th className="py-2 pr-4 font-medium">Usuário Aura</th>
-                  <th className="py-2 pr-4 font-medium">Login Systur</th>
-                  <th className="py-2 pr-4 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visiveis.map((linha) => (
-                  <LinhaVendedor key={`${linha.id}-${linha.usuarioId ?? ""}`} linha={linha} usuarios={usuarios} />
-                ))}
-              </tbody>
-            </table>
+            <div className="max-w-full overflow-x-auto" data-rolagem-interna>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">Nome no Systur</th>
+                    <th className="py-2 pr-4 font-medium">Loja</th>
+                    <th className="py-2 pr-4 font-medium">Usuário Aura</th>
+                    <th className="py-2 pr-4 font-medium">Login Systur</th>
+                    <th className="py-2 pr-4 font-medium"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visiveis.map((linha) => (
+                    <LinhaVendedor key={`${linha.id}-${linha.usuarioId ?? ""}`} linha={linha} usuarios={usuarios} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

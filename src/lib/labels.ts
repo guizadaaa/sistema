@@ -68,6 +68,16 @@ export const STATUS_LABELS: Record<StatusCaso, string> = {
   ouvidoria: "Ouvidoria",
 };
 
+/**
+ * Nome curto do status onde não cabe o completo (celular, cabeçalho da
+ * tabela em tela média): o badge nunca quebra linha. O nome completo vai
+ * no `title`.
+ */
+export const STATUS_LABELS_CURTOS: Record<StatusCaso, string> = {
+  ...STATUS_LABELS,
+  em_andamento_interno: "Em andamento",
+};
+
 export const TIPO_DESFECHO_LABELS: Record<TipoDesfecho, string> = {
   reembolso: "Reembolso",
   remarcacao: "Remarcação",

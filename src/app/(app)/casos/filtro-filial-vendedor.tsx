@@ -53,7 +53,7 @@ export function FiltroFilialVendedor({
               setVerOutros(false);
             }}
           >
-            <SelectTrigger className="w-40" aria-label="Filial">
+            <SelectTrigger className="w-full md:w-40" aria-label="Filial">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -71,7 +71,7 @@ export function FiltroFilialVendedor({
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Vendedor</label>
         <Select name="vendedor" value={vendedor} onValueChange={setVendedor}>
-          <SelectTrigger className="w-56" aria-label="Vendedor">
+          <SelectTrigger className="w-full md:w-56" aria-label="Vendedor">
             <SelectValue />
           </SelectTrigger>
           <SelectContent data-testid="opcoes-vendedor">
