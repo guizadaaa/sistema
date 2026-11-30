@@ -11,7 +11,6 @@ export type AtualizarCliquesState = {
 };
 
 /** Botão "Atualizar agora" — Adm/Adm Master. Chama a Edge Function direto (sem pg_net). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura exigida por useActionState, sem campos de formulário nesta action
 export async function atualizarCliques(_prevState: AtualizarCliquesState, _formData: FormData): Promise<AtualizarCliquesState> {
   const usuario = await requireCurrentUser();
   if (usuario.perfil !== "adm" && usuario.perfil !== "adm_master") {
