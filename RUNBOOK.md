@@ -352,7 +352,7 @@ SUPABASE\_SERVICE\_ROLE\_KEY
 
 3. Aplicar e esperar o primeiro deploy ficar "Live". Anotar a URL (https://aura-XXXX.onrender.com).
 
-4. Supabase → Authentication → URL Configuration: trocar a Site URL pela URL do Render e incluir https://aura-XXXX.onrender.com/\*\* nas Redirect URLs (links de acesso, convite e "Esqueci minha senha" dependem disso). Manter a URL da Vercel na lista enquanto ela existir.
+4. Supabase → Authentication → URL Configuration: trocar a Site URL pela URL do Render e incluir https://aura-XXXX.onrender.com/\*\* nas Redirect URLs (o link para redefinir senha gerado em Usuários depende disso). Manter a URL da Vercel na lista enquanto ela existir.
 
 5. Atualizar a URL da Aura na extensão Aura Conferência (ela chama /api/conferencia/\*).
 

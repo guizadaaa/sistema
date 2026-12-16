@@ -11,10 +11,10 @@ import {
 
 import { supabaseAnonKey, supabaseUrl } from "./env";
 
-// /auth/confirm e /forgot-password precisam ser acessíveis sem sessão (é
-// justamente o que estabelecem). /set-password fica de fora de propósito:
+// /auth/confirm precisa ser acessível sem sessão (é justamente o que
+// estabelece, a partir do link de redefinição gerado pelo adm em Usuários). /set-password fica de fora de propósito:
 // exige a sessão que /auth/confirm acabou de criar via verifyOtp.
-const PUBLIC_PATHS = ["/login", "/auth/confirm", "/forgot-password"];
+const PUBLIC_PATHS = ["/login", "/auth/confirm"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

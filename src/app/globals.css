@@ -188,4 +188,10 @@
     background-color: var(--popover);
     color: var(--popover-foreground);
   }
+  /* Edge/IE desenham o próprio botão de mostrar senha: com o da Aura
+     (Eye/EyeOff) apareciam dois. Vale para todo campo de senha. */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
 }

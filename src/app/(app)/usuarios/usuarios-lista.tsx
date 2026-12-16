@@ -58,16 +58,16 @@ function GerarLinkBotao({ usuarioId }: { usuarioId: string }) {
   return (
     <>
       <Button size="sm" variant="outline" onClick={gerar} disabled={isPending}>
-        {isPending ? "Gerando..." : "Gerar link de acesso"}
+        {isPending ? "Gerando..." : "Gerar link para redefinir senha"}
       </Button>
       {erro && <p className="text-destructive text-sm">{erro}</p>}
 
       <Dialog open={link !== undefined} onOpenChange={(open) => !open && setLink(undefined)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Link de acesso gerado</DialogTitle>
+            <DialogTitle>Link para redefinir senha</DialogTitle>
             <DialogDescription>
-              Envie por WhatsApp ou outro canal — a pessoa cai direto na tela de definir senha. Validade
+              Copie e envie ao usuário pelo WhatsApp. Ele cai direto na tela de definir senha. Validade
               limitada; se expirar, gere um novo aqui.
             </DialogDescription>
           </DialogHeader>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -80,9 +79,11 @@ export function LoginForm() {
         {isPending ? "Entrando..." : "Entrar"}
       </Button>
 
-      <Link href="/forgot-password" className="text-muted-foreground text-center text-sm hover:underline">
-        Esqueci minha senha
-      </Link>
+      {/* Sem recuperação por e-mail (não há remetente configurado): o adm gera
+          o link de redefinição em Usuários. */}
+      <p className="text-muted-foreground text-center text-sm" data-testid="ajuda-senha">
+        Esqueceu a senha? Fale com o administrador da Aura.
+      </p>
     </form>
   );
 }
