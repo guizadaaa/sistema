@@ -1,4 +1,5 @@
 import { BadgePrioridade } from "@/components/badge-prioridade";
+import { PrazoVigencia } from "@/components/prazo-vigencia";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DetalheCaso } from "@/lib/casos/detalhe";
@@ -10,10 +11,13 @@ import {
   SUBTIPO_RECADASTRO_LABELS,
   TIPO_CASO_LABELS,
 } from "@/lib/labels";
+import { descricaoTempoPorSituacao, desfechoSugerido, tempoPorSituacao } from "@/lib/casos/pendencias";
 import { STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 
 import { AnexosSecao } from "./anexos-secao";
+import { HistoricoPrazo } from "./historico-prazo";
 import { HistoricoPrioridade } from "./historico-prioridade";
+import { PrazoAcoes } from "./prazo-acoes";
 import { PrioridadeAcoes } from "./prioridade-acoes";
 import { RecibosRecadastradosSecao } from "./recibos-recadastrados-secao";
 import { CasoTesteAcoes } from "./caso-teste-acoes";
@@ -60,6 +64,8 @@ export function CasoDetalhe({
     criadoPorNome,
     historico,
     historicoPrioridade,
+    historicoPrazo,
+    pendencias,
     anexos,
     contratosAdicionais,
     recibosRecadastrados,
@@ -67,6 +73,23 @@ export function CasoDetalhe({
     desfechos,
     implicacao,
   } = detalhe;
+
+  const ultimaEntrada = historico.at(-1);
+  const resolvidoEm = caso.status_atual === "resolvido" ? (ultimaEntrada?.entrou_em ?? null) : null;
+  const tempo = tempoPorSituacao(historico);
+  const ehCancelamento = caso.tipo_caso === "cancelamento";
+
+  // Resolvido saindo de Pendente cliente com "recusou"/"não respondeu": o
+  // formulário de desfecho já vem com o desfecho correspondente.
+  const ultimaPendenciaCliente = pendencias.filter((p) => p.tipo === "cliente").at(-1);
+  const resolveuSaindoDoCliente =
+    resolvidoEm !== null &&
+    ultimaPendenciaCliente?.fim != null &&
+    Math.abs(Date.parse(ultimaPendenciaCliente.fim) - Date.parse(resolvidoEm)) < 1000;
+  const tipoDesfechoSugerido =
+    resolveuSaindoDoCliente && !desfechos.some((d) => !d.substituido_por && !d.cancelado_em)
+      ? desfechoSugerido(ultimaPendenciaCliente?.resultado)
+      : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,8 +131,15 @@ export function CasoDetalhe({
               <dt className="text-muted-foreground">Registrado por</dt>
               <dd>{criadoPorNome}</dd>
 
-              <dt className="text-muted-foreground">Contrato</dt>
-              <dd>{caso.contrato_numero}</dd>
+              <dt className="text-muted-foreground">{ehCancelamento ? "Contrato original (cancelado)" : "Contrato"}</dt>
+              <dd data-testid="contrato-principal">{caso.contrato_numero ?? "—"}</dd>
+
+              {ehCancelamento && (
+                <>
+                  <dt className="text-muted-foreground">Novo contrato</dt>
+                  <dd data-testid="contrato-novo">{caso.contrato_novo ?? "—"}</dd>
+                </>
+              )}
 
               {caso.contrato_origem && (
                 <>
@@ -124,8 +154,21 @@ export function CasoDetalhe({
               <dt className="text-muted-foreground">CPF</dt>
               <dd>{caso.cliente_cpf}</dd>
 
+              <dt className="text-muted-foreground">Data de embarque</dt>
+              <dd data-testid="data-embarque">{caso.data_embarque ? formatarData(caso.data_embarque) : "—"}</dd>
+
               <dt className="text-muted-foreground">Prazo de vigência</dt>
-              <dd>{formatarData(caso.prazo_vigencia)}</dd>
+              <dd className="flex flex-wrap items-start gap-2" data-testid="prazo-detalhe">
+                <PrazoVigencia
+                  prazoVigencia={caso.prazo_vigencia}
+                  statusAtual={caso.status_atual}
+                  resolvidoEm={resolvidoEm}
+                  tipoCaso={caso.tipo_caso}
+                />
+                {podeGerenciarCaso && caso.prazo_vigencia && caso.tipo_caso !== "credipax" && (
+                  <PrazoAcoes casoId={caso.id} prazo={caso.prazo_vigencia} />
+                )}
+              </dd>
 
               {caso.motivo && (
                 <>
@@ -181,13 +224,20 @@ export function CasoDetalhe({
             <CardTitle>Linha do tempo</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <Timeline historico={historico} />
+            <p className="text-sm" data-testid="tempo-por-situacao">
+              {descricaoTempoPorSituacao(tempo)}
+            </p>
+            <Timeline historico={historico} pendencias={pendencias} />
+            <HistoricoPrazo historico={historicoPrazo} />
             <HistoricoPrioridade historico={historicoPrioridade} />
             <ComplementosSecao casoId={caso.id} complementos={complementos} />
             <StatusAcoes
               casoId={caso.id}
               statusAtual={caso.status_atual}
+              tipoCaso={caso.tipo_caso}
+              dataEmbarque={caso.data_embarque}
               podeAvancarStatus={podeAvancarStatus}
+              gerencia={podeGerenciarCaso}
               ehAdmin={ehAdmin}
               temComentario={complementos.length > 0}
             />
@@ -204,7 +254,11 @@ export function CasoDetalhe({
       <AnexosSecao casoId={caso.id} anexos={anexos} usuarioId={usuarioId} podeGerenciarCaso={podeGerenciarCaso} />
 
       {podeConduzirFluxo && (
-        <DesfechoForm casoId={caso.id} tiposAnexosExistentes={anexos.map((a) => a.tipo_documento)} />
+        <DesfechoForm
+          casoId={caso.id}
+          tiposAnexosExistentes={anexos.map((a) => a.tipo_documento)}
+          tipoSugerido={tipoDesfechoSugerido}
+        />
       )}
 
       <DesfechosSecao

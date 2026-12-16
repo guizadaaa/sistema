@@ -40,6 +40,11 @@
   --status-recepcionado-ink: #b8491e;
   --status-em-andamento-interno: #4a3aa7;
   --status-em-andamento-interno-ink: #30266d;
+  /* Pendente fornecedor: azul-petróleo/ciano; Pendente cliente: âmbar/dourado. */
+  --status-pendente-fornecedor: #0891b2;
+  --status-pendente-fornecedor-ink: #0e5f73;
+  --status-pendente-cliente: #d4a017;
+  --status-pendente-cliente-ink: #805c00;
   --status-reavaliacao: #e87ba4;
   --status-reavaliacao-ink: #a83865;
   --status-resolvido: #008300;
@@ -94,6 +99,10 @@
   --status-recepcionado-ink: #f0925f;
   --status-em-andamento-interno: #9085e9;
   --status-em-andamento-interno-ink: #b3aaff;
+  --status-pendente-fornecedor: #22b8cf;
+  --status-pendente-fornecedor-ink: #67e8f9;
+  --status-pendente-cliente: #e0b23a;
+  --status-pendente-cliente-ink: #fcd34d;
   --status-reavaliacao: #d55181;
   --status-reavaliacao-ink: #f183ac;
   --status-resolvido: #1fbf1f;
@@ -144,6 +153,10 @@
   --color-status-recepcionado-ink: var(--status-recepcionado-ink);
   --color-status-em-andamento-interno: var(--status-em-andamento-interno);
   --color-status-em-andamento-interno-ink: var(--status-em-andamento-interno-ink);
+  --color-status-pendente-fornecedor: var(--status-pendente-fornecedor);
+  --color-status-pendente-fornecedor-ink: var(--status-pendente-fornecedor-ink);
+  --color-status-pendente-cliente: var(--status-pendente-cliente);
+  --color-status-pendente-cliente-ink: var(--status-pendente-cliente-ink);
   --color-status-reavaliacao: var(--status-reavaliacao);
   --color-status-reavaliacao-ink: var(--status-reavaliacao-ink);
   --color-status-resolvido: var(--status-resolvido);
@@ -187,5 +200,11 @@
   select optgroup {
     background-color: var(--popover);
     color: var(--popover-foreground);
+  }
+  /* Edge/IE desenham o próprio botão de mostrar senha: com o da Aura
+     (Eye/EyeOff) apareciam dois. Vale para todo campo de senha. */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
   }
 }

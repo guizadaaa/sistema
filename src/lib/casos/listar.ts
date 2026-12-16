@@ -1,5 +1,6 @@
 import "server-only";
 
+import { dataDaBusca } from "@/lib/casos/busca-data";
 import { carregarNomesUsuariosCasos } from "@/lib/casos/nomes";
 import { hojeLocalIso } from "@/lib/casos/prazo";
 import { carregarResolvidoEm } from "@/lib/casos/resolucao";
@@ -12,7 +13,7 @@ import type { FilialCvc, GrauPrioridade, StatusCaso, SubtipoRecadastro, TipoCaso
 export type FiltrosCasos = {
   status?: StatusCaso;
   tipo?: TipoCaso;
-  /** Busca universal — cliente, contrato (principal ou adicional), recibo recadastrado, protocolo ou CPF. */
+  /** Busca universal — cliente, contrato (principal, adicional, de origem ou novo), recibo recadastrado, protocolo, CPF ou data de embarque (dd/mm/aaaa). */
   busca?: string;
   filial?: FilialCvc;
   /** Dono do caso (vendedor_dono). A RLS de casos continua decidindo o que aparece. */
@@ -52,7 +53,12 @@ export type CasoListado = {
   tipo_caso: TipoCaso;
   cliente_nome: string;
   status_atual: StatusCaso;
-  prazo_vigencia: string;
+  /** null: CREDIPAX (sem prazo) ou ainda não recepcionado (aguardando prazo). */
+  prazo_vigencia: string | null;
+  data_embarque: string | null;
+  /** null só no CREDIPAX. */
+  contrato_numero: string | null;
+  contrato_novo: string | null;
   filial: FilialCvc;
   criado_em: string;
   vendedor_dono: string;
@@ -110,6 +116,14 @@ async function idsCasosPorContrato(supabase: SupabaseClient, termoDigitos: strin
   if (porOrigemError) throw porOrigemError;
   for (const c of porOrigem ?? []) ids.add(c.id);
 
+  // Novo contrato (só Cancelamento) — mesma RLS.
+  const { data: porNovo, error: porNovoError } = await supabase
+    .from("casos")
+    .select("id")
+    .ilike("contrato_novo", `%${termoDigitos}%`);
+  if (porNovoError) throw porNovoError;
+  for (const c of porNovo ?? []) ids.add(c.id);
+
   return [...ids];
 }
 
@@ -166,6 +180,17 @@ async function idsCasosPorBusca(supabase: SupabaseClient, termoBruto: string): P
       .eq("cliente_cpf", termoDigitos);
     if (porCpfError) throw porCpfError;
     for (const c of porCpf ?? []) ids.add(c.id);
+  }
+
+  // Data de embarque digitada como dd/mm/aaaa (ou aaaa-mm-dd): match exato.
+  const dataEmbarque = dataDaBusca(termo);
+  if (dataEmbarque) {
+    const { data: porEmbarque, error: porEmbarqueError } = await supabase
+      .from("casos")
+      .select("id")
+      .eq("data_embarque", dataEmbarque);
+    if (porEmbarqueError) throw porEmbarqueError;
+    for (const c of porEmbarque ?? []) ids.add(c.id);
   }
 
   return [...ids];
@@ -232,7 +257,7 @@ export async function listarCasos(filtros: FiltrosCasos, pagina = 1): Promise<Pa
   const { data: linhas, error } = await supabase
     .from("casos")
     .select(
-      "id, protocolo, tipo_caso, cliente_nome, status_atual, prazo_vigencia, filial, criado_em, vendedor_dono, contrato_numero, contrato_origem, subtipo_recadastro, caso_teste, prioridade"
+      "id, protocolo, tipo_caso, cliente_nome, status_atual, prazo_vigencia, data_embarque, filial, criado_em, vendedor_dono, contrato_numero, contrato_novo, contrato_origem, subtipo_recadastro, caso_teste, prioridade"
     )
     .in("id", idsPagina);
   if (error) throw error;

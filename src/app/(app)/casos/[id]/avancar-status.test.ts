@@ -1,20 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createClientMock = vi.fn();
+const rpcMock = vi.fn();
 
 vi.mock("@/lib/auth/current-user", () => ({ requireCurrentUser: vi.fn().mockResolvedValue({ id: "u1" }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { avancarStatus } = await import("./actions");
+const { avancarStatus, alterarPrazoVigencia } = await import("./actions");
 
-function bancoRespondendo(erro: { message: string } | null) {
-  createClientMock.mockResolvedValue({
-    from: () => ({ insert: () => Promise.resolve({ error: erro }) }),
-  });
+function bancoRespondendo(erro: { message: string; code?: string } | null) {
+  rpcMock.mockResolvedValue({ error: erro });
+  createClientMock.mockResolvedValue({ rpc: rpcMock });
 }
 
-beforeEach(() => createClientMock.mockReset());
+beforeEach(() => {
+  createClientMock.mockReset();
+  rpcMock.mockReset();
+});
 
 describe("avancarStatus — mensagens do banco", () => {
   it.each([
@@ -23,20 +26,58 @@ describe("avancarStatus — mensagens do banco", () => {
     "Caso Resolvido não pode mudar de status. Somente o adm pode reabri-lo, para Em andamento interno ou Reavaliação.",
     "Somente o adm pode mover um caso para Ouvidoria.",
     "Não é possível marcar como Resolvido sem pelo menos um comentário registrado no caso.",
-  ])("repassa a mensagem da trigger: %s", async (mensagem) => {
+    "Informe o prazo de vigência para recepcionar o caso.",
+    "Informe o fornecedor.",
+    "Informe a proposta oferecida ao cliente.",
+    "Informe o resultado da proposta ao cliente (aceitou, recusou, fez contraproposta ou não respondeu).",
+    "O vendedor só alterna entre Em andamento interno, Pendente fornecedor e Pendente cliente. Recepcionar, Reavaliação e Resolvido ficam com o gerente da filial ou o adm.",
+    "Só o gerente da filial ou o adm recepcionam o caso.",
+  ])("repassa a mensagem do banco: %s", async (mensagem) => {
     bancoRespondendo({ message: mensagem });
     expect(await avancarStatus("c1", "resolvido")).toEqual({ error: mensagem });
   });
 
-  it("erro de RLS (ou qualquer outro) vira mensagem genérica, sem detalhe técnico", async () => {
-    bancoRespondendo({ message: 'new row violates row-level security policy for table "status_historico"' });
+  it("erro inesperado vira mensagem genérica, sem detalhe técnico", async () => {
+    bancoRespondendo({ message: 'new row for relation "casos_pendencias" violates check constraint' });
     expect(await avancarStatus("c1", "recepcionado")).toEqual({
       error: "Não foi possível avançar o status. Verifique se você tem permissão para esta ação.",
     });
   });
 
-  it("sucesso devolve sem erro", async () => {
+  it("manda prazo, dados da pendência e resultado para mudar_status_caso", async () => {
     bancoRespondendo(null);
-    expect(await avancarStatus("c1", "recepcionado")).toEqual({});
+    expect(
+      await avancarStatus("c1", "pendente_cliente", {
+        proposta: "  Crédito de R$ 500  ",
+        propostaEnviadaEm: "2026-12-16",
+        fornecedor: "",
+      })
+    ).toEqual({});
+    expect(rpcMock).toHaveBeenCalledWith("mudar_status_caso", {
+      p_caso_id: "c1",
+      p_status: "pendente_cliente",
+      p_prazo: null,
+      p_fornecedor: null,
+      p_protocolo_fornecedor: null,
+      p_retorno_previsto: null,
+      p_proposta: "Crédito de R$ 500",
+      p_proposta_enviada_em: "2026-12-16",
+      p_resultado: null,
+    });
+  });
+});
+
+describe("alterarPrazoVigencia", () => {
+  it("recusa data inválida sem ir ao banco", async () => {
+    bancoRespondendo(null);
+    expect(await alterarPrazoVigencia("c1", "")).toEqual({ error: "Informe o prazo de vigência." });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("repassa a recusa de permissão do banco", async () => {
+    bancoRespondendo({ message: "Só o gerente da filial ou o adm alteram o prazo de vigência.", code: "42501" });
+    expect(await alterarPrazoVigencia("c1", "2027-01-10")).toEqual({
+      error: "Só o gerente da filial ou o adm alteram o prazo de vigência.",
+    });
   });
 });

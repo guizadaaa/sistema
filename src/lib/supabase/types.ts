@@ -20,17 +20,32 @@ export type TipoCaso =
   | "alteracao_data"
   | "cancelamento"
   | "recadastro_sem_reserva"
-  | "inadimplencia";
+  | "inadimplencia"
+  // Sem contrato, prazo e embarque; anexo obrigatório (20261216000004).
+  | "credipax";
 export type SubtipoRecadastro = "troca_passageiro" | "inclusao_passageiro" | "troca_fornecedor" | "inclusao_servicos";
 export type MotivoCaso = "pedido_cliente" | "erro_vendedor" | "fornecedor";
 export type StatusCaso =
   | "inicial"
   | "recepcionado"
   | "em_andamento_interno"
+  // Pendências (20261216000005): contam como em aberto.
+  | "pendente_fornecedor"
+  | "pendente_cliente"
   | "reavaliacao"
   | "resolvido"
   | "ouvidoria";
-export type TipoDesfecho = "reembolso" | "remarcacao" | "carta_credito" | "recadastro";
+export type TipoDesfecho =
+  | "reembolso"
+  | "remarcacao"
+  | "carta_credito"
+  | "recadastro"
+  // Saída do Pendente cliente (20261216000005), sem campos adicionais.
+  | "cliente_recusou"
+  | "cliente_nao_respondeu";
+/** Resultado ao sair do Pendente cliente (20261216000005). */
+export type ResultadoPendenciaCliente = "aceitou" | "recusou" | "contraproposta" | "nao_respondeu";
+export type TipoPendencia = "fornecedor" | "cliente";
 export type SubtipoReembolso = "integral" | "parcial" | "sem_reembolso";
 export type OrigemReembolsoIntegral = "fornecedor" | "saude";
 export type SubtipoRemarcacao = "sem_custo" | "com_custo";
@@ -50,7 +65,14 @@ export type TipoDocumentoAnexo =
   // Descrição, fora da lista de Anexos (20261006000001).
   | "imagem_descricao";
 export type AcaoAuditoria = "insert" | "update" | "delete" | "download_signed_url";
-export type TipoNotificacao = "prazo_vencendo" | "caso_novo" | "delegacao_expirando" | "vendas_importadas" | "prioridade_alta" | "erro_servidor";
+export type TipoNotificacao =
+  | "prazo_vencendo"
+  | "caso_novo"
+  | "delegacao_expirando"
+  | "vendas_importadas"
+  | "prioridade_alta"
+  | "erro_servidor"
+  | "pendencia_lembrete";
 
 /** Grau de prioridade do caso: 1 Baixa, 2 Média, 3 Alta, 4 Urgente (20261130000002). */
 export type GrauPrioridade = 1 | 2 | 3 | 4;
@@ -99,10 +121,12 @@ export interface Database {
           vendedor_dono: string;
           vendedor_original_nome: string;
           criado_por: string;
-          prazo_vigencia: string;
+          /** Nulo até recepcionar; sempre nulo no CREDIPAX (20261216000004). */
+          prazo_vigencia: string | null;
           status_atual: StatusCaso;
           criado_em: string;
-          contrato_numero: string;
+          /** Nulo só no CREDIPAX (20261216000004). */
+          contrato_numero: string | null;
           cliente_nome: string;
           cliente_cpf: string;
           parcelas_em_aberto: number | null;
@@ -114,6 +138,10 @@ export interface Database {
           subtipo_recadastro: SubtipoRecadastro | null;
           /** Grau de prioridade; NULL = "Sem grau" (casos antigos) (20261130000002). */
           prioridade: GrauPrioridade | null;
+          /** Data de embarque (criação); nula nos casos antigos e no CREDIPAX (20261216000004). */
+          data_embarque: string | null;
+          /** Só Cancelamento: o novo contrato (opcional) (20261216000004). */
+          contrato_novo: string | null;
         };
         Insert: {
           tipo_caso: TipoCaso;
@@ -121,8 +149,8 @@ export interface Database {
           descricao?: string | null;
           vendedor_dono: string;
           criado_por: string;
-          prazo_vigencia: string;
-          contrato_numero: string;
+          prazo_vigencia?: string | null;
+          contrato_numero?: string | null;
           cliente_nome: string;
           cliente_cpf: string;
           parcelas_em_aberto?: number | null;
@@ -130,6 +158,10 @@ export interface Database {
           contrato_origem?: string | null;
           subtipo_recadastro?: SubtipoRecadastro | null;
           prioridade?: GrauPrioridade | null;
+          data_embarque?: string | null;
+          contrato_novo?: string | null;
+          /** Só CREDIPAX com dono sem loja (adm/adm_master); nos demais, set_caso_defaults define. */
+          filial?: FilialCvc | null;
         };
         Update: Partial<{
           prazo_vigencia: string;
@@ -343,6 +375,41 @@ export interface Database {
           alterado_em: string;
         };
         // Só escrito por trigger de casos.
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      casos_prazo_historico: {
+        Row: {
+          id: string;
+          caso_id: string;
+          de: string | null;
+          para: string | null;
+          alterado_por: string | null;
+          alterado_em: string;
+        };
+        // Só escrito por trigger de casos (20261216000004).
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      casos_pendencias: {
+        Row: {
+          id: string;
+          caso_id: string;
+          tipo: TipoPendencia;
+          fornecedor: string | null;
+          protocolo_fornecedor: string | null;
+          retorno_previsto: string | null;
+          proposta: string | null;
+          proposta_enviada_em: string | null;
+          resultado: ResultadoPendenciaCliente | null;
+          inicio: string;
+          fim: string | null;
+          criado_por: string;
+          encerrado_por: string | null;
+        };
+        // Só escrito por mudar_status_caso e triggers (20261216000005).
         Insert: never;
         Update: never;
         Relationships: [];
@@ -602,6 +669,8 @@ export interface Database {
           marco_dias: number | null;
           /** Só em vendas_importadas: a importação que gerou o aviso. */
           importacao_id: string | null;
+          /** Só em pendencia_lembrete: a pendência que gerou o aviso. */
+          pendencia_id: string | null;
           lida_em: string | null;
           criado_em: string;
         };
@@ -1128,6 +1197,28 @@ export interface Database {
       };
       alterar_prioridade_caso: {
         Args: { p_caso_id: string; p_prioridade: number };
+        Returns: undefined;
+      };
+      alterar_prazo_vigencia: {
+        Args: { p_caso_id: string; p_prazo: string };
+        Returns: undefined;
+      };
+      desfazer_caso_credipax_sem_anexo: {
+        Args: { p_caso_id: string };
+        Returns: boolean;
+      };
+      mudar_status_caso: {
+        Args: {
+          p_caso_id: string;
+          p_status: StatusCaso;
+          p_prazo?: string | null;
+          p_fornecedor?: string | null;
+          p_protocolo_fornecedor?: string | null;
+          p_retorno_previsto?: string | null;
+          p_proposta?: string | null;
+          p_proposta_enviada_em?: string | null;
+          p_resultado?: ResultadoPendenciaCliente | null;
+        };
         Returns: undefined;
       };
       vendas_calendario_historico: {

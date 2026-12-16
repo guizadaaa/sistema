@@ -2,9 +2,14 @@
 -- Teste de regressão para "vendedor também avança status" (migration
 -- 20261006000002_vendedor_avanca_status.sql).
 --
+-- Desde 20261216000005 o vendedor só alterna entre Em andamento interno,
+-- Pendente fornecedor e Pendente cliente (não recepciona, não resolve) e
+-- desde 20261216000004 não edita mais o prazo (gerente/adm).
+--
 -- Cobre:
---   1. Vendedor avança o status do PRÓPRIO caso; histórico e auditoria
---      registram o vendedor como autor, sem "via delegação".
+--   1. Vendedor avança o status do PRÓPRIO caso (depois de recepcionado
+--      pelo adm); histórico e auditoria registram o vendedor como autor,
+--      sem "via delegação".
 --   2. Vendedor NÃO avança caso de colega da mesma filial nem de outra
 --      filial (RLS de status_historico).
 --   3. Vendedor NÃO consegue Ouvidoria e NÃO marca Resolvido sem comentário.
@@ -91,7 +96,19 @@ reset request.jwt.claim.sub;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 set role authenticated;
 
+\set ON_ERROR_STOP 0
 insert into public.status_historico (caso_id, status) values ('20000000-0000-0000-0000-00000000000a', 'recepcionado');
+\set ON_ERROR_STOP 1
+select public._test_assert('vendedor: NAO recepciona (gerente da filial ou adm)', :'ERROR' = 'true');
+
+reset role;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000006';
+set role authenticated;
+insert into public.status_historico (caso_id, status) values ('20000000-0000-0000-0000-00000000000a', 'recepcionado');
+reset role;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+set role authenticated;
+
 insert into public.status_historico (caso_id, status) values ('20000000-0000-0000-0000-00000000000a', 'em_andamento_interno');
 
 select public._test_assert(
@@ -105,9 +122,9 @@ reset request.jwt.claim.sub;
 select public._test_assert(
   'histórico: vendedor registrado como autor, sem "via delegação"',
   (
-    select bool_and(alterado_por = '00000000-0000-0000-0000-000000000001' and not via_delegacao) and count(*) = 2
+    select bool_and(alterado_por = '00000000-0000-0000-0000-000000000001' and not via_delegacao) and count(*) = 1
     from public.status_historico
-    where caso_id = '20000000-0000-0000-0000-00000000000a' and status in ('recepcionado', 'em_andamento_interno')
+    where caso_id = '20000000-0000-0000-0000-00000000000a' and status = 'em_andamento_interno'
   )
 );
 
@@ -157,19 +174,17 @@ update public.casos set status_atual = 'resolvido' where id = '20000000-0000-000
 \set ON_ERROR_STOP 1
 select public._test_assert('vendedor: NAO troca status_atual com UPDATE direto (fora do histórico)', :'ERROR' = 'true');
 
+\set ON_ERROR_STOP 0
 update public.casos set prazo_vigencia = '2027-01-31' where id = '20000000-0000-0000-0000-00000000000a';
-select public._test_assert(
-  'vendedor: continua editando o prazo_vigencia do próprio caso',
-  (select prazo_vigencia = '2027-01-31' from public.casos where id = '20000000-0000-0000-0000-00000000000a')
-);
+\set ON_ERROR_STOP 1
+select public._test_assert('vendedor: NAO edita mais o prazo_vigencia (gerente/adm)', :'ERROR' = 'true');
 
--- Com comentário, Resolvido passa.
+-- Mesmo com comentário, Resolvido fica com o gerente/adm.
 insert into public.casos_complementos (caso_id, texto) values ('20000000-0000-0000-0000-00000000000a', 'cliente confirmou a nova data');
+\set ON_ERROR_STOP 0
 insert into public.status_historico (caso_id, status) values ('20000000-0000-0000-0000-00000000000a', 'resolvido');
-select public._test_assert(
-  'vendedor: com comentário, marca o próprio caso como Resolvido',
-  (select status_atual = 'resolvido' from public.casos where id = '20000000-0000-0000-0000-00000000000a')
-);
+\set ON_ERROR_STOP 1
+select public._test_assert('vendedor: NAO marca o próprio caso como Resolvido, mesmo com comentário', :'ERROR' = 'true');
 
 -- ----------------------------------------------------------------------------
 -- 5. Desfecho continua fora do alcance do vendedor.

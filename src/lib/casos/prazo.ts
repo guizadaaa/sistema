@@ -1,11 +1,21 @@
 import { dataSaoPaulo, hojeSaoPaulo } from "@/lib/datas/hoje";
+import type { TipoCaso } from "@/lib/supabase/types";
 
 // A spec (seção 10) pede destaque visual para "vencendo em breve" e
 // "vencidos", sem definir a janela de "em breve" — 7 dias é um padrão
 // razoável para revisão manual; ajustar aqui se o cliente quiser outro valor.
 const DIAS_VENCENDO_EM_BREVE = 7;
 
-export type SituacaoPrazo = "vencido" | "vencendo" | "normal";
+/** "sem_prazo": caso ainda sem prazo de vigência (CREDIPAX, ou aguardando o recebimento) — nunca vencido nem vencendo. */
+export type SituacaoPrazo = "vencido" | "vencendo" | "normal" | "sem_prazo";
+
+/**
+ * Texto para caso sem prazo: CREDIPAX não tem prazo nunca ("Sem prazo");
+ * os demais ganham o prazo ao serem recepcionados ("Aguardando prazo").
+ */
+export function rotuloSemPrazo(tipoCaso?: TipoCaso): string {
+  return tipoCaso === "credipax" ? "Sem prazo" : "Aguardando prazo";
+}
 
 /** Negativo = dias já vencido; positivo = dias até o vencimento. */
 export function diasAteVencimento(prazoVigencia: string, hoje: Date = new Date()): number {
@@ -23,7 +33,8 @@ export function hojeLocalIso(agora: Date = new Date()): string {
   return hojeSaoPaulo(agora);
 }
 
-export function situacaoPrazoVigencia(prazoVigencia: string, hoje: Date = new Date()): SituacaoPrazo {
+export function situacaoPrazoVigencia(prazoVigencia: string | null, hoje: Date = new Date()): SituacaoPrazo {
+  if (!prazoVigencia) return "sem_prazo";
   const diffDias = diasAteVencimento(prazoVigencia, hoje);
 
   if (diffDias < 0) return "vencido";

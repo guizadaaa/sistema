@@ -31,11 +31,19 @@ export function isTipoDocumentoAnexo(valor: string): valor is TipoDocumentoAnexo
  * formData.getAll("anexoTipo"), na mesma ordem em que os campos aparecem no
  * formulário (convenção compartilhada com os componentes de upload).
  */
-export async function validarEEnviarAnexos(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  casoId: string,
-  formData: FormData
-): Promise<string[]> {
+export type AnexoValido = {
+  arquivo: File;
+  tipo: TipoDocumentoAnexo;
+  mime: NonNullable<ReturnType<typeof mimeDoAnexo>>;
+  comentario: string | null;
+};
+
+/**
+ * Só valida (sem enviar nada): pareia arquivo, tipo e comentário pela
+ * posição e separa os que podem ser enviados dos recusados (com aviso).
+ * Usado antes de criar um CREDIPAX, que só existe com anexo.
+ */
+export function anexosDoFormulario(formData: FormData): { validos: AnexoValido[]; avisos: string[] } {
   // Pareia arquivo e tipo pela posição ANTES de descartar as linhas vazias —
   // uma linha sem arquivo no meio não pode deslocar o tipo das seguintes.
   const tipos = formData.getAll("anexoTipo").map(String);
@@ -46,10 +54,10 @@ export async function validarEEnviarAnexos(
     .map((v, i) => ({ arquivo: v, tipoBruto: tipos[i], comentarioBruto: comentarios[i] ?? "" }))
     .filter((p): p is { arquivo: File; tipoBruto: string; comentarioBruto: string } => p.arquivo instanceof File && p.arquivo.size > 0);
 
+  const validos: AnexoValido[] = [];
   const avisos: string[] = [];
 
   for (const { arquivo, tipoBruto, comentarioBruto } of pares) {
-
     if (!tipoBruto || !isTipoDocumentoAnexo(tipoBruto)) {
       avisos.push(`${arquivo.name}: tipo de documento inválido, não enviado.`);
       continue;
@@ -74,6 +82,22 @@ export async function validarEEnviarAnexos(
       continue;
     }
 
+    validos.push({ arquivo, tipo: tipoBruto, mime, comentario: comentario.data });
+  }
+
+  return { validos, avisos };
+}
+
+/** Envia os anexos já validados; devolve quantos ficaram registrados e os avisos das falhas. */
+export async function enviarAnexosValidos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  casoId: string,
+  validos: AnexoValido[]
+): Promise<{ registrados: number; avisos: string[] }> {
+  const avisos: string[] = [];
+  let registrados = 0;
+
+  for (const { arquivo, tipo, mime, comentario } of validos) {
     const storagePath = `${casoId}/${randomUUID()}-${arquivo.name}`;
 
     // HTML: limpo antes de gravar (sem script/iframe/on*/javascript: e sem
@@ -97,19 +121,31 @@ export async function validarEEnviarAnexos(
 
     const { error: insertError } = await supabase.from("anexos").insert({
       caso_id: casoId,
-      tipo_documento: tipoBruto,
+      tipo_documento: tipo,
       storage_path: storagePath,
       nome_arquivo: arquivo.name,
-      comentario: comentario.data,
+      comentario,
     });
 
     if (insertError) {
       console.error("Erro ao registrar anexo:", insertError);
       avisos.push(`${arquivo.name}: enviado mas não registrado, tente novamente na tela do caso.`);
+      continue;
     }
+    registrados += 1;
   }
 
-  return avisos;
+  return { registrados, avisos };
+}
+
+export async function validarEEnviarAnexos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  casoId: string,
+  formData: FormData
+): Promise<string[]> {
+  const { validos, avisos } = anexosDoFormulario(formData);
+  const envio = await enviarAnexosValidos(supabase, casoId, validos);
+  return [...avisos, ...envio.avisos];
 }
 
 /**

@@ -59,8 +59,11 @@ export function DesfechoForm({
   tiposAnexosExistentes,
   desfechoParaCorrigir,
   onCancelarCorrecao,
+  tipoSugerido,
 }: {
   casoId: string;
+  /** Pré-seleção vinda do resultado do Pendente cliente (recusou / não respondeu). */
+  tipoSugerido?: TipoDesfecho | null;
   tiposAnexosExistentes: TipoDocumentoAnexo[];
   /** Presente = formulário em modo correção (pré-preenchido, grava como desfecho novo e substitui este). */
   desfechoParaCorrigir?: DesfechoVisivelRow;
@@ -71,7 +74,7 @@ export function DesfechoForm({
     : registrarDesfecho.bind(null, casoId);
   const [state, formAction, isPending] = useActionState(action, desfechoParaCorrigir ? initialCorrecaoState : initialState);
 
-  const [tipo, setTipo] = useState<TipoDesfecho | "">(desfechoParaCorrigir?.tipo ?? "");
+  const [tipo, setTipo] = useState<TipoDesfecho | "">(desfechoParaCorrigir?.tipo ?? tipoSugerido ?? "");
   const [subtipoReembolso, setSubtipoReembolso] = useState<SubtipoReembolso | "">(
     desfechoParaCorrigir?.subtipo_reembolso ?? ""
   );
@@ -135,7 +138,7 @@ export function DesfechoForm({
           <div className="flex flex-col gap-2">
             <Label htmlFor="tipo">Tipo de desfecho</Label>
             <Select name="tipo" required value={tipo} onValueChange={(v) => setTipo(v as TipoDesfecho)}>
-              <SelectTrigger id="tipo" className="w-64">
+              <SelectTrigger id="tipo" className="w-full sm:w-64" data-testid="select-tipo-desfecho">
                 <SelectValue placeholder="Selecione" />
               </SelectTrigger>
               <SelectContent>
@@ -146,6 +149,11 @@ export function DesfechoForm({
                 ))}
               </SelectContent>
             </Select>
+            {tipoSugerido && !desfechoParaCorrigir && tipo === tipoSugerido && (
+              <p className="text-muted-foreground text-xs" data-testid="desfecho-sugerido">
+                Sugerido pelo resultado da proposta ao cliente. Confira antes de registrar.
+              </p>
+            )}
           </div>
 
           {tipo === "reembolso" && (

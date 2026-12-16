@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ANEXO_TIPO_LABELS, MOTIVO_LABELS, SUBTIPO_RECADASTRO_LABELS, TIPO_CASO_LABELS } from "@/lib/labels";
+import { ANEXO_TIPO_LABELS, FILIAL_LABELS, MOTIVO_LABELS, SUBTIPO_RECADASTRO_LABELS, TIPO_CASO_LABELS } from "@/lib/labels";
 import type { DonoElegivel } from "@/lib/casos/dono-elegivel";
 import { PRIORIDADES } from "@/lib/casos/prioridade";
 import { PRIORIDADE_CARTAO_SELECIONADO_CLASSES } from "@/lib/status-colors";
@@ -19,9 +19,9 @@ import { cpfValido, formatarCpf, somenteDigitos } from "@/lib/validation/cpf";
 import {
   ANEXO_TIPOS_DOCUMENTO,
   FILIAIS,
+  MENSAGEM_CONTRATO_NOVO_IGUAL,
   MOTIVOS_CASO,
   SUBTIPOS_RECADASTRO,
-  TIPOS_CASO_CANCELAMENTO,
   tiposCasoPermitidos,
 } from "@/lib/validation/caso";
 import type { PerfilUsuario, TipoCaso } from "@/lib/supabase/types";
@@ -159,7 +159,8 @@ function CasoFormCampos({
     somenteDigitos(state.valores?.contratoNumero ?? "").slice(0, 14)
   );
   const [errosLocais, setErrosLocais] = useState<Partial<Record<CampoObrigatorio, string>>>({});
-  const [anexoRows, setAnexoRows] = useState<string[]>([]);
+  // CREDIPAX reidratado após um erro já volta com uma linha de anexo aberta.
+  const [anexoRows, setAnexoRows] = useState<string[]>(tipoCasoInicial === "credipax" ? ["anexo-inicial"] : []);
   const [anexoErros, setAnexoErros] = useState<Record<string, string | undefined>>({});
   const anexoIdBase = useId();
   const [contratoOrigem, setContratoOrigem] = useState(
@@ -168,6 +169,15 @@ function CasoFormCampos({
   // Opcional: vazio é válido; preenchido precisa dos 14 dígitos (mesma regra do contrato).
   const erroContratoOrigem =
     contratoOrigem.length > 0 && contratoOrigem.length < 14 ? "Contrato de origem deve ter exatamente 14 números" : undefined;
+  const [contratoNovo, setContratoNovo] = useState(somenteDigitos(state.valores?.contratoNovo ?? "").slice(0, 14));
+  // Opcional: vazio é válido; preenchido precisa dos 14 dígitos e ser diferente do original.
+  const erroContratoNovo =
+    contratoNovo.length > 0 && contratoNovo.length < 14
+      ? "Novo contrato deve ter exatamente 14 números"
+      : contratoNovo.length === 14 && contratoNovo === contratoNumero
+        ? MENSAGEM_CONTRATO_NOVO_IGUAL
+        : undefined;
+  const [filialCaso, setFilialCaso] = useState(state.valores?.filial ?? "");
   const [contratoAdicionalRows, setContratoAdicionalRows] = useState<string[]>([]);
   const [contratoAdicionalValores, setContratoAdicionalValores] = useState<Record<string, string>>({});
   const [contratoAdicionalErros, setContratoAdicionalErros] = useState<Record<string, string | undefined>>({});
@@ -216,6 +226,8 @@ function CasoFormCampos({
   // só é válido se os 4 primeiros dígitos forem um código de filial real.
   const donoSelecionado = donosElegiveis.find((d) => d.id === vendedorDonoId);
   const donoSemFilial = donoSelecionado ? donoSelecionado.filial === null : false;
+  const ehCredipax = tipoCaso === "credipax";
+  const ehCancelamento = tipoCaso === "cancelamento";
 
   const validarContrato = (valor: string, semFilial: boolean): string | undefined => {
     if (valor.length === 0) return undefined;
@@ -260,13 +272,32 @@ function CasoFormCampos({
   // (nunca confiar só na validação do client num sistema que guarda CPF e
   // recebe upload de documentos).
   const validarAntesDeEnviar = (event: FormEvent<HTMLFormElement>) => {
-    const cpf = String(new FormData(event.currentTarget).get("clienteCpf") ?? "");
+    const dadosForm = new FormData(event.currentTarget);
+    const cpf = String(dadosForm.get("clienteCpf") ?? "");
     if (!cpfValido(cpf)) {
       event.preventDefault();
       setErroLocal("clienteCpf", "CPF inválido");
       return;
     }
     setErroLocal("clienteCpf", undefined);
+
+    if (ehCredipax) {
+      // CREDIPAX: sem contrato; filial do formulário só se o dono não tem loja; anexo obrigatório.
+      if (donoSemFilial && !filialCaso) {
+        event.preventDefault();
+        setErroLocal("filial", "Escolha a filial");
+        return;
+      }
+      const arquivos = dadosForm.getAll("anexoArquivo").filter((v) => v instanceof File && v.size > 0);
+      if (arquivos.length === 0) {
+        event.preventDefault();
+        setErroLocal("anexos", "No CREDIPAX é preciso anexar pelo menos um documento.");
+        return;
+      }
+      setErroLocal("anexos", undefined);
+      if (Object.values(anexoErros).some(Boolean)) event.preventDefault();
+      return;
+    }
 
     const erroContrato = validarContrato(contratoNumero, donoSemFilial);
     if (contratoNumero.length !== 14 || erroContrato) {
@@ -275,6 +306,11 @@ function CasoFormCampos({
       return;
     }
     setErroLocal("contratoNumero", undefined);
+
+    if (ehCancelamento && erroContratoNovo) {
+      event.preventDefault();
+      return;
+    }
 
     if (Object.values(anexoErros).some(Boolean)) {
       event.preventDefault();
@@ -288,7 +324,9 @@ function CasoFormCampos({
   const exigeMotivoDescricao = tipoCaso === "alteracao_data" || tipoCaso === "cancelamento";
   const exigeSoDescricao = tipoCaso === "recadastro_sem_reserva";
   const exigeInadimplencia = tipoCaso === "inadimplencia";
-  const aceitaContratoOrigem = tipoCaso !== "" && TIPOS_CASO_CANCELAMENTO.includes(tipoCaso);
+  // "Contrato de origem" só em inadimplência na criação; no Cancelamento
+  // agora é "Novo contrato" (os antigos continuam aparecendo no detalhe).
+  const aceitaContratoOrigem = tipoCaso === "inadimplencia";
 
   return (
     <form action={formAction} onSubmit={validarAntesDeEnviar} className="flex flex-col gap-4">
@@ -375,6 +413,8 @@ function CasoFormCampos({
           onValueChange={(v) => {
             setTipoCaso(v as TipoCaso);
             setErroLocal("tipoCaso", undefined);
+            // CREDIPAX exige anexo: já abre uma linha para o arquivo.
+            if (v === "credipax" && anexoRows.length === 0) adicionarAnexoRow();
           }}
         >
           <SelectTrigger
@@ -394,9 +434,38 @@ function CasoFormCampos({
         <FieldError mensagem={errosLocais.tipoCaso ?? state.fieldErrors?.tipoCaso} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {ehCredipax && donoSemFilial && (
+        <div className="flex flex-col gap-2" data-testid="campo-filial">
+          <Label htmlFor="filial">Filial</Label>
+          <Select
+            name="filial"
+            required
+            value={filialCaso}
+            onValueChange={(v) => {
+              setFilialCaso(v);
+              setErroLocal("filial", undefined);
+            }}
+          >
+            <SelectTrigger id="filial" className="w-full sm:w-64">
+              <SelectValue placeholder="Selecione" />
+            </SelectTrigger>
+            <SelectContent>
+              {FILIAIS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {FILIAL_LABELS[f]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-muted-foreground text-xs">O dono escolhido não tem loja: informe a filial do caso.</p>
+          <FieldError mensagem={errosLocais.filial ?? state.fieldErrors?.filial} />
+        </div>
+      )}
+
+      {!ehCredipax && (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="grade-contrato">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="contratoNumero">Contrato</Label>
+          <Label htmlFor="contratoNumero">{ehCancelamento ? "Contrato original (cancelado)" : "Contrato"}</Label>
           <Input
             id="contratoNumero"
             name="contratoNumero"
@@ -414,22 +483,41 @@ function CasoFormCampos({
           />
           <FieldError mensagem={errosLocais.contratoNumero ?? state.fieldErrors?.contratoNumero} />
         </div>
+        {ehCancelamento && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="contratoNovo">Novo contrato (opcional)</Label>
+            <Input
+              id="contratoNovo"
+              name="contratoNovo"
+              inputMode="numeric"
+              maxLength={14}
+              placeholder="Contrato que substitui o cancelado"
+              value={contratoNovo}
+              aria-invalid={Boolean(erroContratoNovo || state.fieldErrors?.contratoNovo)}
+              ref={(el) => el?.setCustomValidity(erroContratoNovo ?? "")}
+              onChange={(e) => setContratoNovo(somenteDigitos(e.target.value).slice(0, 14))}
+            />
+            <FieldError mensagem={erroContratoNovo ?? state.fieldErrors?.contratoNovo} />
+          </div>
+        )}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="prazoVigencia">Prazo de vigência</Label>
+          <Label htmlFor="dataEmbarque">Data de embarque</Label>
           <Input
-            id="prazoVigencia"
-            name="prazoVigencia"
+            id="dataEmbarque"
+            name="dataEmbarque"
             type="date"
             max="9999-12-31"
             required
-            defaultValue={state.valores?.prazoVigencia}
-            aria-invalid={Boolean(errosLocais.prazoVigencia || state.fieldErrors?.prazoVigencia)}
-            onBlur={validarObrigatorioAoSair("prazoVigencia", "Informe o prazo de vigência")}
+            defaultValue={state.valores?.dataEmbarque}
+            aria-invalid={Boolean(errosLocais.dataEmbarque || state.fieldErrors?.dataEmbarque)}
+            onBlur={validarObrigatorioAoSair("dataEmbarque", "Informe a data de embarque")}
           />
-          <FieldError mensagem={errosLocais.prazoVigencia ?? state.fieldErrors?.prazoVigencia} />
+          <FieldError mensagem={errosLocais.dataEmbarque ?? state.fieldErrors?.dataEmbarque} />
         </div>
       </div>
+      )}
 
+      {!ehCredipax && (
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <Label>Contratos adicionais (opcional)</Label>
@@ -470,6 +558,7 @@ function CasoFormCampos({
           </div>
         ))}
       </div>
+      )}
 
       {exigeMotivoDescricao && (
         <div className="flex flex-col gap-2">
@@ -660,13 +749,19 @@ function CasoFormCampos({
 
       <div className="flex flex-col gap-4 border-t pt-4">
         <SectionTitle icon={Paperclip}>Anexos</SectionTitle>
-        <div className="@container flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <Label>Anexos (opcional)</Label>
+        <div className="@container flex flex-col gap-3" data-testid="secao-anexos">
+        <div className="flex items-center justify-between gap-2">
+          <Label>{ehCredipax ? "Anexos (obrigatório)" : "Anexos (opcional)"}</Label>
           <Button type="button" variant="outline" size="sm" onClick={adicionarAnexoRow}>
             <Plus /> Adicionar anexo
           </Button>
         </div>
+
+        {ehCredipax && (
+          <p className="text-muted-foreground text-sm" data-testid="dica-anexo-credipax">
+            No CREDIPAX é preciso anexar pelo menos um documento
+          </p>
+        )}
 
         {anexoRows.map((rowId) => (
           <div key={rowId} className={CLASSE_LINHA_ANEXO}>
@@ -698,6 +793,7 @@ function CasoFormCampos({
             </Button>
           </div>
         ))}
+        <FieldError mensagem={errosLocais.anexos ?? state.fieldErrors?.anexos} />
         </div>
       </div>
 

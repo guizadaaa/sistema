@@ -1,24 +1,35 @@
 import { describe, expect, it } from "vitest";
 
-import { ANEXO_COMENTARIO_MAXIMO, casoSchema, comentarioAnexoSchema } from "./caso";
+import { ANEXO_COMENTARIO_MAXIMO, casoSchema, comentarioAnexoSchema, MENSAGEM_CONTRATO_NOVO_IGUAL, TIPOS_CASO } from "./caso";
 
 const COMUNS = {
   vendedorDono: "00000000-0000-4000-8000-000000000001",
   contratoNumero: "17100000000001",
   clienteNome: "Cliente",
   clienteCpf: "111.444.777-35",
-  prazoVigencia: "2026-12-31",
+  dataEmbarque: "2026-12-31",
   prioridade: "2",
 };
 
 describe("casoSchema — contrato de origem", () => {
-  it("cancelamento: opcional (vazio vira não informado) e com máscara removida", () => {
-    const base = { ...COMUNS, tipoCaso: "cancelamento", motivo: "pedido_cliente", descricao: "x" };
+  it("inadimplência: opcional (vazio vira não informado) e com máscara removida", () => {
+    const base = { ...COMUNS, tipoCaso: "inadimplencia", parcelasEmAberto: "2", dataCancelamento: "2026-10-01" };
     const vazio = casoSchema.parse({ ...base, contratoOrigem: "" });
     expect("contratoOrigem" in vazio ? vazio.contratoOrigem : undefined).toBeUndefined();
 
     const preenchido = casoSchema.parse({ ...base, contratoOrigem: "1710.0000.0000.99" });
     expect("contratoOrigem" in preenchido && preenchido.contratoOrigem).toBe("17100000000099");
+  });
+
+  it("Cancelamento não recebe mais contrato de origem na criação (virou Novo contrato)", () => {
+    const r = casoSchema.parse({
+      ...COMUNS,
+      tipoCaso: "cancelamento",
+      motivo: "pedido_cliente",
+      descricao: "x",
+      contratoOrigem: "17100000000099",
+    });
+    expect("contratoOrigem" in r).toBe(false);
   });
 
   it("inadimplência aceita; fora dos 14 dígitos recusa com a mesma regra do contrato", () => {
@@ -102,5 +113,97 @@ describe("comentarioAnexoSchema", () => {
     const longo = comentarioAnexoSchema.safeParse("a".repeat(301));
     expect(longo.success).toBe(false);
     expect(longo.error?.issues[0]?.message).toBe("Comentário com no máximo 300 caracteres");
+  });
+});
+
+describe("casoSchema — Cancelamento: Novo contrato", () => {
+  const base = { ...COMUNS, tipoCaso: "cancelamento", motivo: "pedido_cliente", descricao: "x" };
+
+  it("opcional; vazio vira não informado", () => {
+    const r = casoSchema.parse({ ...base, contratoNovo: "" });
+    expect("contratoNovo" in r ? r.contratoNovo : undefined).toBeUndefined();
+  });
+
+  it("14 dígitos, com máscara removida", () => {
+    const r = casoSchema.parse({ ...base, contratoNovo: "1714.0000.0000.02" });
+    expect("contratoNovo" in r && r.contratoNovo).toBe("17140000000002");
+    const curto = casoSchema.safeParse({ ...base, contratoNovo: "123" });
+    expect(curto.error?.issues[0]?.message).toBe("Novo contrato deve ter exatamente 14 números");
+  });
+
+  it("não pode ser igual ao original", () => {
+    const r = casoSchema.safeParse({ ...base, contratoNovo: COMUNS.contratoNumero });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]).toMatchObject({ message: MENSAGEM_CONTRATO_NOVO_IGUAL, path: ["contratoNovo"] });
+  });
+
+  it("outros tipos descartam o Novo contrato (trocar o tipo depois de preencher)", () => {
+    const r = casoSchema.parse({ ...base, tipoCaso: "alteracao_data", contratoNovo: "17140000000002" });
+    expect("contratoNovo" in r).toBe(false);
+  });
+});
+
+describe("casoSchema — Data de embarque", () => {
+  const base = { ...COMUNS, tipoCaso: "alteracao_data", motivo: "pedido_cliente", descricao: "x" };
+
+  it("obrigatória nos tipos com contrato; aceita data passada", () => {
+    const sem = casoSchema.safeParse({ ...base, dataEmbarque: "" });
+    expect(sem.error?.issues[0]?.message).toBe("Informe a data de embarque");
+    expect(casoSchema.safeParse({ ...base, dataEmbarque: "2020-01-15" }).success).toBe(true);
+  });
+
+  it("prazo de vigência não é mais pedido na criação", () => {
+    const r = casoSchema.parse({ ...base, prazoVigencia: "2027-01-01" });
+    expect("prazoVigencia" in r).toBe(false);
+  });
+
+  it("os demais tipos continuam exigindo Contrato", () => {
+    for (const extra of [
+      { tipoCaso: "alteracao_data", motivo: "pedido_cliente", descricao: "x" },
+      { tipoCaso: "cancelamento", motivo: "pedido_cliente", descricao: "x" },
+      { tipoCaso: "recadastro_sem_reserva", subtipoRecadastro: "troca_passageiro", descricao: "x" },
+      { tipoCaso: "inadimplencia", parcelasEmAberto: "1", dataCancelamento: "2026-10-01" },
+    ]) {
+      const r = casoSchema.safeParse({ ...COMUNS, ...extra, contratoNumero: "" });
+      expect(r.success).toBe(false);
+      expect(r.error?.issues.find((i) => i.path[0] === "contratoNumero")).toBeTruthy();
+    }
+  });
+});
+
+describe("casoSchema — CREDIPAX", () => {
+  const credipax = {
+    vendedorDono: COMUNS.vendedorDono,
+    clienteNome: "Cliente",
+    clienteCpf: COMUNS.clienteCpf,
+    prioridade: "3",
+    tipoCaso: "credipax",
+  };
+
+  it("é o último tipo do select", () => {
+    expect(TIPOS_CASO.at(-1)).toBe("credipax");
+  });
+
+  it("só precisa de contratante, dono e prioridade; campos ocultos são descartados", () => {
+    const r = casoSchema.parse({
+      ...credipax,
+      contratoNumero: "17100000000001",
+      dataEmbarque: "2026-12-31",
+      motivo: "pedido_cliente",
+      descricao: "x",
+      contratoOrigem: "17100000000099",
+      contratoNovo: "17100000000098",
+    });
+    expect(r).toEqual({ ...credipax, clienteCpf: "11144477735", prioridade: 3 });
+  });
+
+  it("filial opcional (dono sem loja) e só entre as lojas", () => {
+    expect(casoSchema.parse({ ...credipax, filial: "1714" })).toMatchObject({ filial: "1714" });
+    expect(casoSchema.parse({ ...credipax, filial: "" })).not.toHaveProperty("filial", "");
+    expect(casoSchema.safeParse({ ...credipax, filial: "9999" }).success).toBe(false);
+  });
+
+  it("prioridade continua obrigatória", () => {
+    expect(casoSchema.safeParse({ ...credipax, prioridade: "" }).success).toBe(false);
   });
 });

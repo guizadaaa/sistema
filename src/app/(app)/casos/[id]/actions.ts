@@ -16,6 +16,7 @@ import { comentarioAnexoSchema } from "@/lib/validation/caso";
 import type {
   OrigemReembolsoIntegral,
   OrigemRemarcacaoComCusto,
+  ResultadoPendenciaCliente,
   StatusCaso,
   SubtipoReembolso,
   SubtipoRemarcacao,
@@ -162,6 +163,11 @@ const MENSAGENS_STATUS_DO_BANCO = [
   "Caso Resolvido não pode mudar de status",
   "Somente o adm pode mover um caso para Ouvidoria",
   "O status Inicial só é registrado",
+  "O vendedor só alterna entre",
+  "Informe ",
+  "A proposta pode ter no máximo",
+  "Você não pode mudar o status deste caso",
+  "Só o gerente da filial ou o adm",
 ];
 
 function mensagemErroAvancarStatus(mensagemBanco: string): string {
@@ -169,11 +175,43 @@ function mensagemErroAvancarStatus(mensagemBanco: string): string {
   return "Não foi possível avançar o status. Verifique se você tem permissão para esta ação.";
 }
 
-export async function avancarStatus(casoId: string, novoStatus: StatusCaso): Promise<{ error?: string }> {
+/** Dados pedidos conforme a transição (prazo ao recepcionar, dados da pendência, resultado da proposta). */
+export type DadosMudancaStatus = {
+  prazo?: string | null;
+  fornecedor?: string | null;
+  protocoloFornecedor?: string | null;
+  retornoPrevisto?: string | null;
+  proposta?: string | null;
+  propostaEnviadaEm?: string | null;
+  resultado?: ResultadoPendenciaCliente | null;
+};
+
+/**
+ * Muda o status pela função mudar_status_caso (banco), que confere quem
+ * pode, grava prazo/pendência/resultado e o histórico na mesma transação; a
+ * trigger validar_transicao_status continua impondo a ordem e os dados
+ * obrigatórios. Aqui só se normaliza a entrada e se traduz o erro.
+ */
+export async function avancarStatus(
+  casoId: string,
+  novoStatus: StatusCaso,
+  dados: DadosMudancaStatus = {}
+): Promise<{ error?: string }> {
   await requireCurrentUser();
   const supabase = await createClient();
 
-  const { error } = await supabase.from("status_historico").insert({ caso_id: casoId, status: novoStatus });
+  const texto = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+  const { error } = await supabase.rpc("mudar_status_caso", {
+    p_caso_id: casoId,
+    p_status: novoStatus,
+    p_prazo: texto(dados.prazo),
+    p_fornecedor: texto(dados.fornecedor),
+    p_protocolo_fornecedor: texto(dados.protocoloFornecedor),
+    p_retorno_previsto: texto(dados.retornoPrevisto),
+    p_proposta: texto(dados.proposta),
+    p_proposta_enviada_em: texto(dados.propostaEnviadaEm),
+    p_resultado: dados.resultado ?? null,
+  });
 
   if (error) {
     console.error("Erro ao avançar status:", error);
@@ -181,6 +219,35 @@ export async function avancarStatus(casoId: string, novoStatus: StatusCaso): Pro
   }
 
   revalidatePath(`/casos/${casoId}`);
+  revalidatePath("/casos");
+  revalidatePath("/");
+  return {};
+}
+
+/**
+ * Prazo de vigência depois de recepcionado: alterar_prazo_vigencia (banco)
+ * só aceita adm ou gerente da filial; histórico (casos_prazo_historico) e
+ * auditoria vêm dos triggers.
+ */
+export async function alterarPrazoVigencia(casoId: string, prazo: string): Promise<{ error?: string }> {
+  await requireCurrentUser();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return { error: "Informe o prazo de vigência." };
+  const supabase = await createClient();
+
+  const { error } = await supabase.rpc("alterar_prazo_vigencia", { p_caso_id: casoId, p_prazo: prazo });
+  if (error) {
+    console.error("Erro ao alterar prazo de vigência:", error);
+    return {
+      error:
+        error.code === "42501" || error.code === "22023"
+          ? error.message
+          : "Não foi possível alterar o prazo de vigência. Verifique se você tem permissão para esta ação.",
+    };
+  }
+
+  revalidatePath(`/casos/${casoId}`);
+  revalidatePath("/casos");
+  revalidatePath("/");
   return {};
 }
 
@@ -314,7 +381,7 @@ async function parseDesfechoFormData(
             valorTaxas: formData.get("valorTaxas") || undefined,
             valorDiferencaTarifaria: formData.get("valorDiferencaTarifaria") || undefined,
           }
-        : tipo === "recadastro"
+        : tipo === "recadastro" || tipo === "cliente_recusou" || tipo === "cliente_nao_respondeu"
           ? { tipo }
           : { tipo, valor: formData.get("valor") || undefined };
 

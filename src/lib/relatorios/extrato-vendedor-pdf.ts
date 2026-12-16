@@ -1,5 +1,6 @@
 import "server-only";
 
+import { rotuloSemPrazo } from "@/lib/casos/prazo";
 import { formatarDataBr, formatarMoeda } from "@/lib/formatacao";
 import { STATUS_LABELS, TIPO_CASO_LABELS } from "@/lib/labels";
 
@@ -11,6 +12,7 @@ const SITUACAO_PRAZO_LABELS: Record<ExtratoVendedor["casos"][number]["situacaoPr
   vencido: "Vencido",
   vencendo: "Vencendo",
   normal: "Em dia",
+  sem_prazo: "—",
 };
 
 export async function gerarExtratoVendedorPdf(extrato: ExtratoVendedor): Promise<Buffer> {
@@ -36,20 +38,22 @@ export async function gerarExtratoVendedorPdf(extrato: ExtratoVendedor): Promise
     tabelaRelatorio(
       doc,
       [
-        { titulo: "Protocolo", largura: 55 },
-        { titulo: "Cliente", largura: 115 },
-        { titulo: "Tipo", largura: 95 },
-        { titulo: "Status", largura: 95 },
-        { titulo: "Prazo", largura: 60 },
+        { titulo: "Protocolo", largura: 50 },
+        { titulo: "Cliente", largura: 95 },
+        { titulo: "Tipo", largura: 80 },
+        { titulo: "Status", largura: 90 },
+        { titulo: "Embarque", largura: 55 },
+        { titulo: "Prazo", largura: 55 },
         { titulo: "Situação", largura: 45 },
-        { titulo: "Multa", largura: 55 },
+        { titulo: "Multa", largura: 50 },
       ],
       extrato.casos.map((caso) => [
         `#${caso.protocolo}`,
         caso.clienteNome,
         TIPO_CASO_LABELS[caso.tipoCaso],
         caso.statusAtual,
-        formatarDataBr(caso.prazoVigencia),
+        caso.dataEmbarque ? formatarDataBr(caso.dataEmbarque) : "—",
+        caso.prazoVigencia ? formatarDataBr(caso.prazoVigencia) : rotuloSemPrazo(caso.tipoCaso),
         caso.situacaoPrazo,
         formatarMoeda(caso.multaTotal),
       ]),
@@ -59,8 +63,8 @@ export async function gerarExtratoVendedorPdf(extrato: ExtratoVendedor): Promise
           badgeInline(doc, x, y - 2, STATUS_LABELS[status], STATUS_HEX[status].bg, STATUS_HEX[status].ink);
           return true;
         }
-        if (colIdx === 5) {
-          const situacao = linha[5] as ExtratoVendedor["casos"][number]["situacaoPrazo"];
+        if (colIdx === 6) {
+          const situacao = linha[6] as ExtratoVendedor["casos"][number]["situacaoPrazo"];
           doc.font("Helvetica-Bold").fontSize(9).fillColor(PRAZO_INK_HEX[situacao]);
           doc.text(SITUACAO_PRAZO_LABELS[situacao], x, y, { lineBreak: false });
           doc.fillColor(REPORT_COLORS.foreground);

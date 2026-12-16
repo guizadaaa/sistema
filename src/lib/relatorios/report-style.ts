@@ -26,18 +26,21 @@ export const STATUS_HEX: Record<StatusCaso, { bg: string; ink: string }> = {
   inicial: { bg: "#ddf3eb", ink: "#0f7a55" },
   recepcionado: { bg: "#fce8e1", ink: "#b8491e" },
   em_andamento_interno: { bg: "#e4e1f2", ink: "#30266d" },
+  pendente_fornecedor: { bg: "#daeff3", ink: "#0e5f73" },
+  pendente_cliente: { bg: "#f9f1dc", ink: "#805c00" },
   reavaliacao: { bg: "#fcebf1", ink: "#a83865" },
   resolvido: { bg: "#d9ecd9", ink: "#005500" },
   ouvidoria: { bg: "#fbe4e4", ink: "#c53030" },
 };
 
-export type SituacaoPrazo = "vencido" | "vencendo" | "normal";
+export type SituacaoPrazo = "vencido" | "vencendo" | "normal" | "sem_prazo";
 
 /** Espelha PRAZO_COR_TEXT_CLASSES (prazo-colors.ts) — só texto colorido, sem badge/pill na tela. */
 export const PRAZO_INK_HEX: Record<SituacaoPrazo, string> = {
   vencido: "#e7000b",
   vencendo: "#b45309",
   normal: "#047857",
+  sem_prazo: "#52525b",
 };
 
 /** Mesmos hex sem o "#", pra uso direto em ARGB do exceljs (sempre com prefixo de opacidade "FF"). */

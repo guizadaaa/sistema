@@ -142,7 +142,12 @@ select public._test_assert(
   'vendedor de outro caso da filial continua NAO avançando caso do colega',
   public._test_tentar_status('00000000-0000-0000-0000-000000000002', :P, 'reavaliacao') like 'new row violates row-level security policy%'
 );
-select public._test_assert('vendedor dono continua avançando o próprio caso', public._test_tentar_status('00000000-0000-0000-0000-000000000017', :P, 'reavaliacao') is null);
+select public._test_assert(
+  'vendedor dono NAO leva o próprio caso para Reavaliação (desde 20261216000005)',
+  public._test_tentar_status('00000000-0000-0000-0000-000000000017', :P, 'reavaliacao') like 'O vendedor só alterna%'
+);
+select public._test_assert('vendedor dono alterna o próprio caso para Pendente cliente? só com a proposta (sem ela, recusa)',
+  public._test_tentar_status('00000000-0000-0000-0000-000000000017', :P, 'pendente_cliente') like 'Informe a proposta%');
 select public._test_assert('admin continua avançando caso de qualquer filial', public._test_tentar_status('00000000-0000-0000-0000-000000000006', :Q, 'recepcionado') is null);
 
 select 'todos os asserts de gerente da filial avança status passaram' as status;

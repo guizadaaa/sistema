@@ -4,9 +4,10 @@ import {
   descricaoDiasAteVencimento,
   descricaoResolucao,
   prazoNaResolucao,
+  rotuloSemPrazo,
 } from "@/lib/casos/prazo";
 import { PRAZO_COR_BADGE_CLASSES } from "@/lib/prazo-colors";
-import type { StatusCaso } from "@/lib/supabase/types";
+import type { StatusCaso, TipoCaso } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
 function formatarPrazo(prazoVigencia: string): string {
@@ -26,11 +27,18 @@ export function PrazoVigencia({
   prazoVigencia,
   statusAtual,
   resolvidoEm,
+  tipoCaso,
 }: {
-  prazoVigencia: string;
+  /** null: CREDIPAX ("Sem prazo") ou ainda não recepcionado ("Aguardando prazo"). */
+  prazoVigencia: string | null;
   statusAtual: StatusCaso;
   resolvidoEm?: string | null;
+  tipoCaso?: TipoCaso;
 }) {
+  if (!prazoVigencia) {
+    return <SemPrazoBadge tipoCaso={tipoCaso} />;
+  }
+
   if (statusAtual === "resolvido" && resolvidoEm) {
     const { antesDoPrazo, dias } = prazoNaResolucao(prazoVigencia, resolvidoEm);
     return (
@@ -50,5 +58,14 @@ export function PrazoVigencia({
         {descricaoDiasAteVencimento(prazoVigencia)}
       </Badge>
     </div>
+  );
+}
+
+/** Badge neutro de caso sem prazo — fora de vencidos/vencendo. */
+export function SemPrazoBadge({ tipoCaso, className }: { tipoCaso?: TipoCaso; className?: string }) {
+  return (
+    <Badge variant="outline" className={cn("text-muted-foreground w-fit", className)} data-testid="sem-prazo">
+      {rotuloSemPrazo(tipoCaso)}
+    </Badge>
   );
 }

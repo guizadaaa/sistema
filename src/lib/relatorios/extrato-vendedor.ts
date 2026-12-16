@@ -1,6 +1,6 @@
 import "server-only";
 
-import { situacaoPrazoVigencia } from "@/lib/casos/prazo";
+import { situacaoPrazoVigencia, type SituacaoPrazo } from "@/lib/casos/prazo";
 import { createClient } from "@/lib/supabase/server";
 import type { FilialCvc, StatusCaso, TipoCaso } from "@/lib/supabase/types";
 
@@ -10,8 +10,10 @@ export type CasoDoExtrato = {
   tipoCaso: TipoCaso;
   clienteNome: string;
   statusAtual: StatusCaso;
-  prazoVigencia: string;
-  situacaoPrazo: "vencido" | "vencendo" | "normal";
+  /** null: CREDIPAX (sem prazo) ou caso ainda não recepcionado (aguardando prazo). */
+  prazoVigencia: string | null;
+  dataEmbarque: string | null;
+  situacaoPrazo: SituacaoPrazo;
   multaTotal: number;
 };
 
@@ -46,7 +48,7 @@ export async function carregarExtratoVendedor(vendedorId: string): Promise<Extra
 
   const { data: casos, error: casosError } = await supabase
     .from("casos")
-    .select("id, protocolo, tipo_caso, cliente_nome, status_atual, prazo_vigencia")
+    .select("id, protocolo, tipo_caso, cliente_nome, status_atual, prazo_vigencia, data_embarque")
     .eq("vendedor_dono", vendedorId)
     .eq("caso_teste", false)
     .order("criado_em", { ascending: false });
@@ -86,6 +88,7 @@ export async function carregarExtratoVendedor(vendedorId: string): Promise<Extra
       clienteNome: c.cliente_nome,
       statusAtual: c.status_atual,
       prazoVigencia: c.prazo_vigencia,
+      dataEmbarque: c.data_embarque,
       situacaoPrazo,
       multaTotal,
     };

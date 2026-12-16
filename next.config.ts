@@ -38,6 +38,12 @@ const nextConfig: NextConfig = {
   // e usa `require()` nativo do Node em runtime — __dirname resolve
   // corretamente porque o código do pdfkit nunca é reescrito/movido.
   serverExternalPackages: ["pdfkit"],
+  // A recuperação de senha por e-mail saiu (não há remetente configurado):
+  // links antigos para /forgot-password caem no login, que explica que o
+  // adm gera o link de redefinição em Usuários.
+  async redirects() {
+    return [{ source: "/forgot-password", destination: "/login", permanent: false }];
+  },
 };
 
 export default nextConfig;

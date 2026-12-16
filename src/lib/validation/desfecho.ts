@@ -5,7 +5,17 @@ import { cpfValido, somenteDigitos } from "./cpf";
 import { moedaParaNumero } from "./moeda";
 import type { TipoDocumentoAnexo } from "@/lib/supabase/types";
 
-export const TIPOS_DESFECHO = ["reembolso", "remarcacao", "carta_credito", "recadastro"] as const;
+export const TIPOS_DESFECHO = [
+  "reembolso",
+  "remarcacao",
+  "carta_credito",
+  "recadastro",
+  "cliente_recusou",
+  "cliente_nao_respondeu",
+] as const;
+
+/** Desfechos que só registram o resultado com o cliente, sem nenhum outro campo. */
+export const TIPOS_DESFECHO_SEM_CAMPOS = ["recadastro", "cliente_recusou", "cliente_nao_respondeu"] as const;
 export const SUBTIPOS_REEMBOLSO = ["integral", "parcial", "sem_reembolso"] as const;
 export const ORIGENS_REEMBOLSO_INTEGRAL = ["fornecedor", "saude"] as const;
 export const SUBTIPOS_REMARCACAO = ["sem_custo", "com_custo"] as const;
@@ -115,11 +125,17 @@ const recadastroSchema = z.object({
   tipo: z.literal("recadastro"),
 });
 
+// Saída do Pendente cliente sem acordo (20261216000005): também sem campos.
+const clienteRecusouSchema = z.object({ tipo: z.literal("cliente_recusou") });
+const clienteNaoRespondeuSchema = z.object({ tipo: z.literal("cliente_nao_respondeu") });
+
 export const desfechoSchema = z.discriminatedUnion("tipo", [
   reembolsoSchema,
   remarcacaoSchema,
   cartaCreditoSchema,
   recadastroSchema,
+  clienteRecusouSchema,
+  clienteNaoRespondeuSchema,
 ]);
 
 export type DesfechoFormValues = z.infer<typeof desfechoSchema>;

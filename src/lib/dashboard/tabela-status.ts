@@ -116,6 +116,8 @@ const ROTULO_COLUNA: Record<StatusCaso | "aberto", [string, string]> = {
   inicial: ["Inicial", "Inicial"],
   recepcionado: ["Recepcionado", "Recepcionado"],
   em_andamento_interno: ["Em andamento interno", "Em andamento interno"],
+  pendente_fornecedor: ["Pendente fornecedor", "Pendente fornecedor"],
+  pendente_cliente: ["Pendente cliente", "Pendente cliente"],
   reavaliacao: ["Reavaliação", "Reavaliação"],
   ouvidoria: ["Ouvidoria", "Ouvidoria"],
   resolvido: ["Resolvido", "Resolvido"],
