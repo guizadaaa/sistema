@@ -4,14 +4,14 @@ import { lerOrdemFiltro, lerPagina, segmentosStatus, statusAoClicar, urlCasos } 
 
 describe("barra de status", () => {
   it("segmentos na ordem da lista, zerados inclusive, com percentual", () => {
-    const s = segmentosStatus({ inicial: 25, recepcionado: 0, em_andamento_interno: 20, reavaliacao: 5, ouvidoria: 0, resolvido: 75 });
-    expect(s.map((x) => x.status)).toEqual(["inicial", "recepcionado", "em_andamento_interno", "reavaliacao", "ouvidoria", "resolvido"]);
+    const s = segmentosStatus({ inicial: 25, recepcionado: 0, em_andamento_interno: 20, pendente_fornecedor: 0, pendente_cliente: 0, reavaliacao: 5, ouvidoria: 0, resolvido: 75 });
+    expect(s.map((x) => x.status)).toEqual(["inicial", "recepcionado", "em_andamento_interno", "pendente_fornecedor", "pendente_cliente", "reavaliacao", "ouvidoria", "resolvido"]);
     expect(s.find((x) => x.status === "em_andamento_interno")).toEqual({ status: "em_andamento_interno", quantidade: 20, percentual: 16 });
     expect(s.find((x) => x.status === "recepcionado")?.quantidade).toBe(0);
   });
 
   it("sem casos: tudo zero", () => {
-    expect(segmentosStatus({ inicial: 0, recepcionado: 0, em_andamento_interno: 0, reavaliacao: 0, ouvidoria: 0, resolvido: 0 }).every((x) => x.percentual === 0)).toBe(true);
+    expect(segmentosStatus({ inicial: 0, recepcionado: 0, em_andamento_interno: 0, pendente_fornecedor: 0, pendente_cliente: 0, reavaliacao: 0, ouvidoria: 0, resolvido: 0 }).every((x) => x.percentual === 0)).toBe(true);
   });
 
   it("clicar aplica o status; clicar de novo volta para Todos", () => {

@@ -4,6 +4,7 @@ import { ArrowDown, Plus, Trash2, X } from "lucide-react";
 
 import { BadgePrioridade } from "@/components/badge-prioridade";
 import { PrazoVigencia } from "@/components/prazo-vigencia";
+import { formatarDataBr } from "@/lib/formatacao";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -350,7 +351,21 @@ export function CasosLista({
                         {TIPO_CASO_LABELS[c.tipo_caso]}
                         {c.subtipo_recadastro && ` · ${SUBTIPO_RECADASTRO_LABELS[c.subtipo_recadastro]}`} · {c.donoNome} · {c.filial}
                       </span>
-                      <PrazoVigencia prazoVigencia={c.prazo_vigencia} statusAtual={c.status_atual} resolvidoEm={c.resolvidoEm} />
+                      <span className="grid grid-cols-2 gap-2 text-xs" data-testid="datas-cartao">
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-muted-foreground">Embarque</span>
+                          <span className="text-sm font-medium">{c.data_embarque ? formatarDataBr(c.data_embarque) : "—"}</span>
+                        </span>
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-muted-foreground">Prazo de vigência</span>
+                          <PrazoVigencia
+                            prazoVigencia={c.prazo_vigencia}
+                            statusAtual={c.status_atual}
+                            resolvidoEm={c.resolvidoEm}
+                            tipoCaso={c.tipo_caso}
+                          />
+                        </span>
+                      </span>
                     </Link>
                   </li>
                 </Fragment>
@@ -377,6 +392,7 @@ export function CasosLista({
                       <ArrowDown className={filtros.ordem === "prioridade" ? "size-3.5" : "size-3.5 opacity-30"} />
                     </Link>
                   </th>
+                  <th className="hidden py-2 pr-4 font-medium xl:table-cell">Embarque</th>
                   <th className="py-2 pr-4 font-medium">Prazo de vigência</th>
                 </tr>
               </thead>
@@ -385,7 +401,7 @@ export function CasosLista({
                   <Fragment key={c.id}>
                   {i === indiceDivisoria && (
                     <tr data-testid="divisoria-resolvidos" aria-hidden>
-                      <td colSpan={8} className="text-muted-foreground pt-4 pb-1 text-xs font-medium tracking-wide uppercase">
+                      <td colSpan={9} className="text-muted-foreground pt-4 pb-1 text-xs font-medium tracking-wide uppercase">
                         Resolvidos
                       </td>
                     </tr>
@@ -418,11 +434,15 @@ export function CasosLista({
                     <td className="py-2 pr-4">
                       <BadgePrioridade grau={c.prioridade} />
                     </td>
+                    <td className="hidden py-2 pr-4 whitespace-nowrap xl:table-cell" data-testid="celula-embarque">
+                      {c.data_embarque ? formatarDataBr(c.data_embarque) : "—"}
+                    </td>
                     <td className="py-2 pr-4">
                       <PrazoVigencia
                         prazoVigencia={c.prazo_vigencia}
                         statusAtual={c.status_atual}
                         resolvidoEm={c.resolvidoEm}
+                        tipoCaso={c.tipo_caso}
                       />
                     </td>
                   </tr>

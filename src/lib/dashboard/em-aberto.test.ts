@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gruposPorGrau, hrefVerTodos, lerModoEmAberto, MODO_EM_ABERTO_PADRAO, type CasoEmAberto } from "./em-aberto";
+import { gruposPorGrau, hrefVerTodos, lerModoEmAberto, MODO_EM_ABERTO_PADRAO, separarParados, type CasoEmAberto } from "./em-aberto";
 
 function caso(protocolo: number, prioridade: CasoEmAberto["prioridade"], totalGrau: number): CasoEmAberto {
   return {
@@ -42,5 +42,20 @@ describe("chave Por grau | Por tempo parado", () => {
   it("\"Ver todos\": por grau na ordem padrão da lista; por tempo na ordem do card", () => {
     expect(hrefVerTodos("grau")).toBe("/casos?aberto=1");
     expect(hrefVerTodos("parado")).toBe("/casos?aberto=1&ordem=parado");
+  });
+});
+
+describe("separarParados", () => {
+  it("separa parados com a loja dos que esperam fornecedor/cliente, mantendo a ordem", () => {
+    const lista: CasoEmAberto[] = [
+      { ...caso(1, 1, 1), statusAtual: "pendente_cliente" },
+      { ...caso(2, 1, 1), statusAtual: "em_andamento_interno" },
+      { ...caso(3, 1, 1), statusAtual: "pendente_fornecedor" },
+      { ...caso(4, 1, 1), statusAtual: "reavaliacao" },
+      { ...caso(5, 1, 1), statusAtual: "inicial" },
+    ];
+    const { comALoja, esperando } = separarParados(lista);
+    expect(comALoja.map((c) => c.protocolo)).toEqual([2, 4, 5]);
+    expect(esperando.map((c) => c.protocolo)).toEqual([1, 3]);
   });
 });

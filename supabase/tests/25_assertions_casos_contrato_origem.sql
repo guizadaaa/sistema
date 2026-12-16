@@ -77,12 +77,12 @@ values ('recadastro_sem_reserva', 'inclusao_servicos', 'x', '00000000-0000-0000-
 \set ON_ERROR_STOP 1
 select public._test_assert('constraint: contrato de origem em Recadastro é recusado', :'ERROR' = 'true');
 
--- Caso antigo (seed, sem contrato de origem) segue editável pelo dono.
+-- Caso antigo (seed, sem contrato de origem): o prazo passou a ser do
+-- gerente/adm (20261216000004) — o dono não edita mais.
+\set ON_ERROR_STOP 0
 update public.casos set prazo_vigencia = '2027-02-28' where id = '10000000-0000-0000-0000-000000000001';
-select public._test_assert(
-  'caso antigo sem o campo: dono continua editando o prazo',
-  (select prazo_vigencia = '2027-02-28' from public.casos where id = '10000000-0000-0000-0000-000000000001')
-);
+\set ON_ERROR_STOP 1
+select public._test_assert('caso antigo sem o campo: dono NAO edita mais o prazo', :'ERROR' = 'true');
 
 -- Dono não altera contrato_origem depois de criado.
 \set ON_ERROR_STOP 0

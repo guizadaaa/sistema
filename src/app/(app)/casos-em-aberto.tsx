@@ -6,7 +6,15 @@ import { ArrowRight } from "lucide-react";
 
 import { BadgePrioridade } from "@/components/badge-prioridade";
 import { Badge } from "@/components/ui/badge";
-import { gruposPorGrau, hrefVerTodos, lerModoEmAberto, MODO_EM_ABERTO_PADRAO, type CasoEmAberto, type ModoEmAberto } from "@/lib/dashboard/em-aberto";
+import {
+  gruposPorGrau,
+  hrefVerTodos,
+  lerModoEmAberto,
+  MODO_EM_ABERTO_PADRAO,
+  separarParados,
+  type CasoEmAberto,
+  type ModoEmAberto,
+} from "@/lib/dashboard/em-aberto";
 import { STATUS_LABELS, STATUS_LABELS_CURTOS } from "@/lib/labels";
 import { PRIORIDADE_TEXTO_CLASSES, STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 import { cn } from "@/lib/utils";
@@ -55,6 +63,35 @@ function Linha({ caso }: { caso: CasoEmAbertoTela }) {
         <span className="text-right text-xs whitespace-nowrap">{caso.naEtapa}</span>
       </Link>
     </li>
+  );
+}
+
+/** "Por tempo parado": parados com a loja e esperando fornecedor/cliente, cada um do mais parado ao menos. */
+function BlocosParados({ parado }: { parado: CasoEmAbertoTela[] }) {
+  const { comALoja, esperando } = separarParados(parado);
+  const blocos = [
+    { chave: "loja", titulo: "Parados com a loja", casos: comALoja },
+    { chave: "terceiro", titulo: "Esperando fornecedor/cliente", casos: esperando },
+  ];
+  return (
+    <>
+      {blocos.map((b) => (
+        <section key={b.chave} aria-label={b.titulo} data-testid="bloco-parado" data-bloco={b.chave}>
+          <h3 className="text-muted-foreground pt-2 text-[11px] font-semibold tracking-wide uppercase">
+            {b.titulo} · {b.casos.length}
+          </h3>
+          {b.casos.length === 0 ? (
+            <p className="text-muted-foreground py-1.5 text-xs">Nenhum.</p>
+          ) : (
+            <ul>
+              {b.casos.map((c) => (
+                <Linha key={c.id} caso={c} />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -122,11 +159,7 @@ export function CasosEmAberto({ grau, parado }: { grau: CasoEmAbertoTela[]; para
               </section>
             ))
           ) : (
-            <ul>
-              {parado.map((c) => (
-                <Linha key={c.id} caso={c} />
-              ))}
-            </ul>
+            <BlocosParados parado={parado} />
           )}
         </div>
       )}

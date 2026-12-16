@@ -4,10 +4,10 @@ import type { PostgrestError } from "@supabase/supabase-js";
 
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
-import { enviarImagensDescricao, validarEEnviarAnexos } from "@/lib/casos/anexos";
+import { anexosDoFormulario, enviarAnexosValidos, enviarImagensDescricao } from "@/lib/casos/anexos";
 import { validarEInserirContratosAdicionais } from "@/lib/casos/contratos-adicionais";
 import { validarEInserirRecibosRecadastrados } from "@/lib/casos/recibos-recadastrados";
-import { casoSchema, tiposCasoPermitidos } from "@/lib/validation/caso";
+import { casoSchema, MENSAGEM_CONTRATO_NOVO_IGUAL, tiposCasoPermitidos } from "@/lib/validation/caso";
 import { LOJAS_TEXTO } from "@/lib/lojas";
 
 export type CasoFormValores = {
@@ -16,14 +16,18 @@ export type CasoFormValores = {
   contratoNumero?: string;
   clienteNome?: string;
   clienteCpf?: string;
-  prazoVigencia?: string;
+  dataEmbarque?: string;
   motivo?: string;
   descricao?: string;
   parcelasEmAberto?: string;
   dataCancelamento?: string;
   contratoOrigem?: string;
+  contratoNovo?: string;
   subtipoRecadastro?: string;
   prioridade?: string;
+  filial?: string;
+  /** Erro preso à seção de anexos (CREDIPAX sem anexo). */
+  anexos?: string;
 };
 
 export type CriarCasoState = {
@@ -63,6 +67,9 @@ function analisarErroCaso(error: PostgrestError): ErroAnalisado {
       const mensagem = `O número de contrato não começa com um código de filial válido (${LOJAS_TEXTO}).`;
       return { error: mensagem, fieldErrors: { contratoNumero: mensagem } };
     }
+    if (error.message.includes("Escolha a filial do caso")) {
+      return { error: error.message, fieldErrors: { filial: "Escolha a filial" } };
+    }
     if (error.message.includes("subtipo do Recadastro")) {
       return { error: error.message, fieldErrors: { subtipoRecadastro: error.message } };
     }
@@ -101,6 +108,13 @@ function analisarErroCaso(error: PostgrestError): ErroAnalisado {
       const mensagem = "Contrato de origem só pode ser informado em casos de cancelamento.";
       return { error: mensagem, fieldErrors: { contratoOrigem: mensagem } };
     }
+    if (error.message.includes("casos_contrato_novo_diferente")) {
+      return { error: MENSAGEM_CONTRATO_NOVO_IGUAL, fieldErrors: { contratoNovo: MENSAGEM_CONTRATO_NOVO_IGUAL } };
+    }
+    if (error.message.includes("casos_contrato_novo")) {
+      const mensagem = "Novo contrato deve ter exatamente 14 números e só vale para Cancelamento.";
+      return { error: mensagem, fieldErrors: { contratoNovo: mensagem } };
+    }
     if (error.message.includes("casos_subtipo_recadastro_por_tipo")) {
       return { error: "Subtipo só pode ser informado em casos de Recadastro." };
     }
@@ -121,31 +135,37 @@ export async function criarCaso(_prevState: CriarCasoState, formData: FormData):
     contratoNumero: comoTexto(formData.get("contratoNumero")),
     clienteNome: comoTexto(formData.get("clienteNome")),
     clienteCpf: comoTexto(formData.get("clienteCpf")),
-    prazoVigencia: comoTexto(formData.get("prazoVigencia")),
+    dataEmbarque: comoTexto(formData.get("dataEmbarque")),
     motivo: comoTexto(formData.get("motivo")),
     descricao: comoTexto(formData.get("descricao")),
     parcelasEmAberto: comoTexto(formData.get("parcelasEmAberto")),
     dataCancelamento: comoTexto(formData.get("dataCancelamento")),
     contratoOrigem: comoTexto(formData.get("contratoOrigem")),
+    contratoNovo: comoTexto(formData.get("contratoNovo")),
     subtipoRecadastro: comoTexto(formData.get("subtipoRecadastro")),
     prioridade: comoTexto(formData.get("prioridade")),
+    filial: comoTexto(formData.get("filial")),
   };
 
   // Campos obrigatórios vão para o zod como string (mesmo vazia — a própria
   // mensagem de "obrigatório" do schema cobre isso); os exclusivos de cada
-  // tipo de caso são omitidos quando ausentes, exatamente como antes.
+  // tipo de caso são omitidos quando ausentes. Chaves que o tipo escolhido
+  // não tem são descartadas pelo zod (ex.: "Novo contrato" preenchido e
+  // depois o tipo trocado para Alteração de data).
   const raw = {
     tipoCaso: formData.get("tipoCaso"),
     vendedorDono: formData.get("vendedorDono"),
     contratoNumero: formData.get("contratoNumero"),
     clienteNome: formData.get("clienteNome"),
     clienteCpf: formData.get("clienteCpf"),
-    prazoVigencia: formData.get("prazoVigencia"),
+    dataEmbarque: formData.get("dataEmbarque") ?? "",
     motivo: formData.get("motivo") || undefined,
     descricao: formData.get("descricao") || undefined,
     parcelasEmAberto: formData.get("parcelasEmAberto") || undefined,
     dataCancelamento: formData.get("dataCancelamento") || undefined,
     contratoOrigem: formData.get("contratoOrigem") || undefined,
+    contratoNovo: formData.get("contratoNovo") || undefined,
+    filial: formData.get("filial") || undefined,
     subtipoRecadastro: formData.get("subtipoRecadastro") || undefined,
     // Sem escolha chega como null — o zod devolve "Escolha a prioridade do caso".
     prioridade: formData.get("prioridade") ?? "",
@@ -178,6 +198,18 @@ export async function criarCaso(_prevState: CriarCasoState, formData: FormData):
     return { error: mensagem, fieldErrors: { tipoCaso: mensagem }, valores: valoresSubmetidos };
   }
 
+  // CREDIPAX só existe com anexo: os arquivos são conferidos antes de criar
+  // o caso; sem nenhum válido, nada é gravado.
+  const ehCredipax = dados.tipoCaso === "credipax";
+  const anexos = anexosDoFormulario(formData);
+  if (ehCredipax && anexos.validos.length === 0) {
+    const mensagem =
+      anexos.avisos.length > 0
+        ? `No CREDIPAX é preciso anexar pelo menos um documento válido. ${anexos.avisos.join(" ")}`
+        : "No CREDIPAX é preciso anexar pelo menos um documento.";
+    return { error: mensagem, fieldErrors: { anexos: mensagem }, valores: valoresSubmetidos };
+  }
+
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -186,10 +218,13 @@ export async function criarCaso(_prevState: CriarCasoState, formData: FormData):
       tipo_caso: dados.tipoCaso,
       vendedor_dono: dados.vendedorDono,
       criado_por: usuario.id,
-      contrato_numero: dados.contratoNumero,
+      contrato_numero: "contratoNumero" in dados ? dados.contratoNumero : null,
+      contrato_novo: "contratoNovo" in dados ? (dados.contratoNovo ?? null) : null,
       cliente_nome: dados.clienteNome,
       cliente_cpf: dados.clienteCpf,
-      prazo_vigencia: dados.prazoVigencia,
+      // Prazo de vigência: definido ao recepcionar (CREDIPAX nunca tem).
+      prazo_vigencia: null,
+      data_embarque: "dataEmbarque" in dados ? dados.dataEmbarque : null,
       motivo: "motivo" in dados ? dados.motivo : null,
       descricao: "descricao" in dados ? dados.descricao : null,
       parcelas_em_aberto: "parcelasEmAberto" in dados ? dados.parcelasEmAberto : null,
@@ -197,6 +232,9 @@ export async function criarCaso(_prevState: CriarCasoState, formData: FormData):
       contrato_origem: "contratoOrigem" in dados ? (dados.contratoOrigem ?? null) : null,
       subtipo_recadastro: "subtipoRecadastro" in dados ? dados.subtipoRecadastro : null,
       prioridade: dados.prioridade,
+      // Só o CREDIPAX de dono sem loja manda a filial; nos demais (e no dono
+      // com loja) set_caso_defaults decide.
+      ...(ehCredipax && "filial" in dados && dados.filial ? { filial: dados.filial } : {}),
     })
     .select("id, protocolo")
     .single();
@@ -207,11 +245,25 @@ export async function criarCaso(_prevState: CriarCasoState, formData: FormData):
     return { error: analisado.error, fieldErrors: analisado.fieldErrors, valores: valoresSubmetidos };
   }
 
+  const envioAnexos = await enviarAnexosValidos(supabase, data.id, anexos.validos);
+
+  if (ehCredipax && envioAnexos.registrados === 0) {
+    // Storage não entra na transação do insert: se nenhum anexo ficou
+    // registrado, o caso recém-criado é desfeito (só CREDIPAX, só de quem
+    // criou, só sem anexo e só nos primeiros minutos — ver
+    // desfazer_caso_credipax_sem_anexo).
+    const { error: desfazerError } = await supabase.rpc("desfazer_caso_credipax_sem_anexo", { p_caso_id: data.id });
+    if (desfazerError) console.error("Erro ao desfazer CREDIPAX sem anexo:", desfazerError);
+    const mensagem = `Não foi possível enviar os anexos, e o CREDIPAX não foi criado. Tente de novo. ${envioAnexos.avisos.join(" ")}`.trim();
+    return { error: mensagem, fieldErrors: { anexos: mensagem }, valores: valoresSubmetidos };
+  }
+
   const avisosAnexos = [
     ...(await enviarImagensDescricao(supabase, data.id, formData)),
-    ...(await validarEEnviarAnexos(supabase, data.id, formData)),
+    ...anexos.avisos,
+    ...envioAnexos.avisos,
   ];
-  const avisosContratos = await validarEInserirContratosAdicionais(supabase, data.id, formData);
+  const avisosContratos = ehCredipax ? [] : await validarEInserirContratosAdicionais(supabase, data.id, formData);
   const avisosRecibos =
     dados.tipoCaso === "recadastro_sem_reserva"
       ? await validarEInserirRecibosRecadastrados(supabase, data.id, formData)

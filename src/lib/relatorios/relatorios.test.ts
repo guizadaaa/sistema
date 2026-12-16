@@ -22,8 +22,8 @@ const CASO_ATENCAO: CasoAtencaoPrazo = {
 
 const METRICAS_FIXTURE: MetricasPainel = {
   total: 10,
-  porStatus: { inicial: 1, recepcionado: 2, em_andamento_interno: 3, reavaliacao: 1, resolvido: 2, ouvidoria: 1 },
-  porTipo: { alteracao_data: 4, cancelamento: 2, recadastro_sem_reserva: 3, inadimplencia: 1 },
+  porStatus: { inicial: 1, recepcionado: 2, em_andamento_interno: 3, pendente_fornecedor: 0, pendente_cliente: 0, reavaliacao: 1, resolvido: 2, ouvidoria: 1 },
+  porTipo: { alteracao_data: 4, cancelamento: 2, recadastro_sem_reserva: 3, inadimplencia: 1, credipax: 0 },
   metricasTeste: null,
   tipoMaisComumPorFilial: [{ filial: "1710", tipo: "alteracao_data", quantidade: 4 }],
   tipoMaisComumPorVendedor: [{ vendedorId: "v1", vendedorNome: "Vendedor Um", tipo: "alteracao_data", totalCasos: 5 }],
@@ -34,6 +34,8 @@ const METRICAS_FIXTURE: MetricasPainel = {
     inicial: null,
     recepcionado: 2.5,
     em_andamento_interno: 5,
+    pendente_fornecedor: null,
+    pendente_cliente: null,
     reavaliacao: null,
     resolvido: 10,
     ouvidoria: null,
@@ -48,12 +50,12 @@ const METRICAS_FIXTURE: MetricasPainel = {
 const METRICAS_VAZIAS: MetricasPainel = {
   ...METRICAS_FIXTURE,
   total: 0,
-  porStatus: { inicial: 0, recepcionado: 0, em_andamento_interno: 0, reavaliacao: 0, resolvido: 0, ouvidoria: 0 },
-  porTipo: { alteracao_data: 0, cancelamento: 0, recadastro_sem_reserva: 0, inadimplencia: 0 },
+  porStatus: { inicial: 0, recepcionado: 0, em_andamento_interno: 0, pendente_fornecedor: 0, pendente_cliente: 0, reavaliacao: 0, resolvido: 0, ouvidoria: 0 },
+  porTipo: { alteracao_data: 0, cancelamento: 0, recadastro_sem_reserva: 0, inadimplencia: 0, credipax: 0 },
   tipoMaisComumPorFilial: [],
   tipoMaisComumPorVendedor: [],
   casosAtencaoPrazo: [],
-  tempoMedioPorStatus: { inicial: null, recepcionado: null, em_andamento_interno: null, reavaliacao: null, resolvido: null, ouvidoria: null },
+  tempoMedioPorStatus: { inicial: null, recepcionado: null, em_andamento_interno: null, pendente_fornecedor: null, pendente_cliente: null, reavaliacao: null, resolvido: null, ouvidoria: null },
   multaTotal: 0,
   multaPorQuemPaga: { cliente: 0, vendedor: 0 },
   taxasRemarcacao: { taxas: 0, diferencaTarifaria: 0 },
@@ -93,7 +95,7 @@ describe("gerarPainelExcel", () => {
     expect(resumo?.getRow(5).getCell(2).value).toBe(2); // Vencendo em breve
 
     const porStatus = workbook.getWorksheet("Casos por status");
-    expect(porStatus?.rowCount).toBe(8); // título + cabeçalho + 6 status
+    expect(porStatus?.rowCount).toBe(10); // título + cabeçalho + 8 status
 
     const porFilial = workbook.getWorksheet("Tipo mais comum por loja");
     expect(porFilial?.getRow(3).getCell(3).value).toBe(4); // quantidade
@@ -123,6 +125,7 @@ const EXTRATO_FIXTURE: ExtratoVendedor = {
       clienteNome: "Cliente Teste",
       statusAtual: "resolvido",
       prazoVigencia: "2026-01-01",
+      dataEmbarque: "2025-12-20",
       situacaoPrazo: "vencido",
       multaTotal: 300,
     },
@@ -133,7 +136,25 @@ const EXTRATO_FIXTURE: ExtratoVendedor = {
   prazosVencendo: 0,
 };
 
+// CREDIPAX: sem contrato, sem prazo e sem data de embarque.
+const CASO_CREDIPAX: ExtratoVendedor["casos"][number] = {
+  id: "c2",
+  protocolo: 43,
+  tipoCaso: "credipax",
+  clienteNome: "Cliente Credipax",
+  statusAtual: "inicial",
+  prazoVigencia: null,
+  dataEmbarque: null,
+  situacaoPrazo: "sem_prazo",
+  multaTotal: 0,
+};
+
 describe("gerarExtratoVendedorPdf", () => {
+  it("não quebra com CREDIPAX (prazo e embarque nulos)", async () => {
+    const buffer = await gerarExtratoVendedorPdf({ ...EXTRATO_FIXTURE, casos: [...EXTRATO_FIXTURE.casos, CASO_CREDIPAX] });
+    expect(ehPdfValido(buffer)).toBe(true);
+  });
+
   it("gera um PDF válido com casos", async () => {
     const buffer = await gerarExtratoVendedorPdf(EXTRATO_FIXTURE);
     expect(ehPdfValido(buffer)).toBe(true);
@@ -166,6 +187,19 @@ describe("gerarExtratoVendedorExcel", () => {
     expect(casos?.rowCount).toBe(3); // título + cabeçalho + 1 caso
     expect(casos?.getRow(3).getCell(1).value).toBe(42); // Protocolo
     expect(casos?.getRow(3).getCell(2).value).toBe("Cliente Teste");
+  });
+
+  it("mostra data de embarque e 'Sem prazo' do CREDIPAX", async () => {
+    const buffer = await gerarExtratoVendedorExcel({ ...EXTRATO_FIXTURE, casos: [...EXTRATO_FIXTURE.casos, CASO_CREDIPAX] });
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+    const casos = workbook.getWorksheet("Casos");
+    expect(casos?.getRow(2).getCell(5).value).toBe("Data de embarque");
+    expect(casos?.getRow(3).getCell(5).value).toBe("2025-12-20");
+    expect(casos?.getRow(4).getCell(3).value).toBe("CREDIPAX");
+    expect(casos?.getRow(4).getCell(5).value).toBe("—");
+    expect(casos?.getRow(4).getCell(6).value).toBe("Sem prazo");
+    expect(casos?.getRow(4).getCell(7).value).toBe("—");
   });
 
   it("não quebra quando o vendedor não tem nenhum caso", async () => {

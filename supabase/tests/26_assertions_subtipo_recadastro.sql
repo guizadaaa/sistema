@@ -69,18 +69,8 @@ values ('alteracao_data', 'troca_passageiro', 'pedido_cliente', 'x', '00000000-0
 \set ON_ERROR_STOP 1
 select public._test_assert('constraint: subtipo em Alteração de data é recusado', :'ERROR' = 'true');
 
--- 3. Recadastro antigo continua editável pelo dono.
-update public.casos set prazo_vigencia = '2027-03-31' where id = '26000000-0000-0000-0000-0000000000a0';
-select public._test_assert(
-  'Recadastro antigo (subtipo NULL): dono continua editando o prazo',
-  (select prazo_vigencia = '2027-03-31' and subtipo_recadastro is null from public.casos where id = '26000000-0000-0000-0000-0000000000a0')
-);
-
-insert into public.status_historico (caso_id, status) values ('26000000-0000-0000-0000-0000000000a0', 'recepcionado');
-select public._test_assert(
-  'Recadastro antigo: status avança normalmente (UPDATE de status_atual passa)',
-  (select status_atual = 'recepcionado' from public.casos where id = '26000000-0000-0000-0000-0000000000a0')
-);
+-- 3. Recadastro antigo (subtipo NULL): o prazo é do gerente/adm desde
+-- 20261216000004 e o recepcionar também (20261216000005) — ver o bloco do adm.
 
 -- 4. Dono não altera o subtipo.
 \set ON_ERROR_STOP 0
@@ -94,6 +84,18 @@ reset request.jwt.claim.sub;
 -- Admin: edita Recadastro antigo, preenche subtipo nele, mas não apaga subtipo.
 set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000006';
 set role authenticated;
+
+update public.casos set prazo_vigencia = '2027-03-31' where id = '26000000-0000-0000-0000-0000000000a0';
+select public._test_assert(
+  'Recadastro antigo (subtipo NULL): o prazo continua editável (adm)',
+  (select prazo_vigencia = '2027-03-31' and subtipo_recadastro is null from public.casos where id = '26000000-0000-0000-0000-0000000000a0')
+);
+
+insert into public.status_historico (caso_id, status) values ('26000000-0000-0000-0000-0000000000a0', 'recepcionado');
+select public._test_assert(
+  'Recadastro antigo: status avança normalmente (UPDATE de status_atual passa)',
+  (select status_atual = 'recepcionado' from public.casos where id = '26000000-0000-0000-0000-0000000000a0')
+);
 
 update public.casos set descricao = 'recadastro antigo (revisado)' where id = '26000000-0000-0000-0000-0000000000a0';
 select public._test_assert(

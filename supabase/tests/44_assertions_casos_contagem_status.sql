@@ -92,8 +92,8 @@ create or replace function pg_temp.n(p_quem text, p_status text) returns bigint 
   select total from _c44 where quem = p_quem and origem = 'funcao' and status = p_status
 $$;
 
-select public._test_assert('sempre os 6 status (zerados inclusive)',
-  (select count(*) = 6 from _c44 where quem = 'gerente 1714' and origem = 'funcao'));
+select public._test_assert('sempre os 8 status (zerados inclusive, com os 2 pendentes)',
+  (select count(*) = 8 from _c44 where quem = 'gerente 1714' and origem = 'funcao'));
 select public._test_assert('Filial 1714: a contagem bate com a lista filtrada por 1714',
   pg_temp.bate('adm_master 1714')
   and pg_temp.n('adm_master 1714', 'inicial') = (select count(*) from public.casos where filial = '1714' and status_atual = 'inicial' and not caso_teste)

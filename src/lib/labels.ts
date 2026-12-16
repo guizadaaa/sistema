@@ -1,5 +1,6 @@
 import type {
   AcaoAuditoria,
+  ResultadoPendenciaCliente,
   FilialCvc,
   MotivoCaso,
   OrigemRemarcacaoComCusto,
@@ -30,6 +31,7 @@ export const TIPO_CASO_LABELS: Record<TipoCaso, string> = {
   cancelamento: "Cancelamento",
   recadastro_sem_reserva: "Recadastro",
   inadimplencia: "Cancelamento por inadimplência",
+  credipax: "CREDIPAX",
 };
 
 // Subtipo do tipo de caso Recadastro (tipo_caso = recadastro_sem_reserva).
@@ -63,6 +65,8 @@ export const STATUS_LABELS: Record<StatusCaso, string> = {
   inicial: "Inicial",
   recepcionado: "Recepcionado",
   em_andamento_interno: "Em andamento interno",
+  pendente_fornecedor: "Pendente fornecedor",
+  pendente_cliente: "Pendente cliente",
   reavaliacao: "Reavaliação",
   resolvido: "Resolvido",
   ouvidoria: "Ouvidoria",
@@ -76,6 +80,8 @@ export const STATUS_LABELS: Record<StatusCaso, string> = {
 export const STATUS_LABELS_CURTOS: Record<StatusCaso, string> = {
   ...STATUS_LABELS,
   em_andamento_interno: "Em andamento",
+  pendente_fornecedor: "Pend. fornecedor",
+  pendente_cliente: "Pend. cliente",
 };
 
 export const TIPO_DESFECHO_LABELS: Record<TipoDesfecho, string> = {
@@ -83,6 +89,24 @@ export const TIPO_DESFECHO_LABELS: Record<TipoDesfecho, string> = {
   remarcacao: "Remarcação",
   carta_credito: "Carta de crédito",
   recadastro: "Recadastro",
+  cliente_recusou: "Cliente recusou a proposta",
+  cliente_nao_respondeu: "Cliente não respondeu",
+};
+
+/** Resultado da proposta ao sair do Pendente cliente. */
+export const RESULTADO_PENDENCIA_LABELS: Record<ResultadoPendenciaCliente, string> = {
+  aceitou: "Aceitou",
+  recusou: "Recusou",
+  contraproposta: "Fez contraproposta",
+  nao_respondeu: "Não respondeu",
+};
+
+/** Texto do histórico na saída do Pendente cliente ("Cliente recusou"). */
+export const RESULTADO_PENDENCIA_HISTORICO: Record<ResultadoPendenciaCliente, string> = {
+  aceitou: "Cliente aceitou",
+  recusou: "Cliente recusou",
+  contraproposta: "Cliente fez contraproposta",
+  nao_respondeu: "Cliente não respondeu",
 };
 
 export const SUBTIPO_REEMBOLSO_LABELS: Record<SubtipoReembolso, string> = {
@@ -126,6 +150,7 @@ export const TABELA_AUDITORIA_LABELS: Record<string, string> = {
   desfechos: "Desfechos",
   anexos: "Anexos",
   casos: "Casos",
+  casos_pendencias: "Pendências",
 };
 
 export const TIPO_NOTIFICACAO_LABELS: Record<TipoNotificacao, string> = {
@@ -135,4 +160,5 @@ export const TIPO_NOTIFICACAO_LABELS: Record<TipoNotificacao, string> = {
   vendas_importadas: "Vendas atualizadas",
   prioridade_alta: "Prioridade alta",
   erro_servidor: "Erro no servidor",
+  pendencia_lembrete: "Lembrete de pendência",
 };

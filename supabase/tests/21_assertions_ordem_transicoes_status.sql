@@ -1,6 +1,9 @@
 -- ============================================================================
 -- Teste de regressão para a ordem das transições imposta no banco
--- (migration 20261006000003_ordem_transicoes_status.sql).
+-- (migration 20261006000003_ordem_transicoes_status.sql, com o fluxo livre
+-- de 20261216000005: depois de Recepcionado, Em andamento interno,
+-- Pendentes e Reavaliação em qualquer direção; vendedor não recepciona nem
+-- resolve — o fluxo livre e os pendentes estão em 54_*).
 --
 -- Cobre:
 --   1. Criação do caso continua gerando o item Inicial.
@@ -96,7 +99,7 @@ select public._test_assert(
 
 select public._test_assert(
   'pular etapa (Inicial -> Resolvido) falha, com mensagem em português',
-  public._test_tentar_status(:vendedor, :X, 'resolvido') = 'Transição de status inválida: de Inicial não é possível ir para Resolvido.'
+  public._test_tentar_status(:gerente, :X, 'resolvido') = 'Transição de status inválida: de Inicial não é possível ir para Resolvido.'
 );
 
 select public._test_assert(
@@ -109,33 +112,31 @@ select public._test_assert(
   public._test_tentar_status(:adm, :X, 'inicial') is not null
 );
 
-select public._test_assert('Inicial -> Recepcionado passa', public._test_tentar_status(:vendedor, :X, 'recepcionado') is null);
+select public._test_assert('Inicial -> Recepcionado passa', public._test_tentar_status(:gerente, :X, 'recepcionado') is null);
 
 select public._test_assert(
   'repetir o mesmo status falha',
-  public._test_tentar_status(:vendedor, :X, 'recepcionado') = 'O caso já está em Recepcionado.'
+  public._test_tentar_status(:gerente, :X, 'recepcionado') = 'O caso já está em Recepcionado.'
 );
 
 select public._test_assert(
-  'Recepcionado -> Reavaliação (pular Em andamento interno) falha',
-  public._test_tentar_status(:gerente, :X, 'reavaliacao') like 'Transição de status inválida%'
+  'Recepcionado -> Resolvido (pular o andamento) falha',
+  public._test_tentar_status(:gerente, :X, 'resolvido') like 'Transição de status inválida%'
 );
 
 select public._test_assert('Recepcionado -> Em andamento interno passa', public._test_tentar_status(:vendedor, :X, 'em_andamento_interno') is null);
-select public._test_assert('Em andamento interno -> Resolvido passa', public._test_tentar_status(:vendedor, :X, 'resolvido') is null);
+select public._test_assert('Em andamento interno -> Resolvido passa', public._test_tentar_status(:gerente, :X, 'resolvido') is null);
 
 -- Ramo Reavaliação (Y) pelo gerente delegado.
 select public._test_assert('Y: Inicial -> Recepcionado (gerente)', public._test_tentar_status(:gerente, :Y, 'recepcionado') is null);
 select public._test_assert('Y: -> Em andamento interno (gerente)', public._test_tentar_status(:gerente, :Y, 'em_andamento_interno') is null);
 select public._test_assert('Y: Em andamento interno -> Reavaliação passa', public._test_tentar_status(:gerente, :Y, 'reavaliacao') is null);
-select public._test_assert(
-  'Y: Reavaliação -> Em andamento interno (voltar) falha',
-  public._test_tentar_status(:gerente, :Y, 'em_andamento_interno') like 'Transição de status inválida%'
-);
+select public._test_assert('Y: Reavaliação -> Em andamento interno (voltar) passa (fluxo livre)', public._test_tentar_status(:gerente, :Y, 'em_andamento_interno') is null);
+select public._test_assert('Y: Em andamento interno -> Reavaliação de novo', public._test_tentar_status(:gerente, :Y, 'reavaliacao') is null);
 select public._test_assert('Y: Reavaliação -> Resolvido passa', public._test_tentar_status(:gerente, :Y, 'resolvido') is null);
 
 -- Ramo Ouvidoria (Z).
-select public._test_assert('Z: -> Recepcionado', public._test_tentar_status(:vendedor, :Z, 'recepcionado') is null);
+select public._test_assert('Z: -> Recepcionado', public._test_tentar_status(:gerente, :Z, 'recepcionado') is null);
 select public._test_assert('Z: -> Em andamento interno', public._test_tentar_status(:vendedor, :Z, 'em_andamento_interno') is null);
 select public._test_assert(
   'Ouvidoria por vendedor falha',
@@ -177,8 +178,8 @@ select public._test_assert(
   and (select status_atual = 'reavaliacao' from public.casos where id = :Y)
 );
 
--- Depois de reaberto, o fluxo normal volta a valer para o vendedor.
-select public._test_assert('X reaberto: vendedor volta a resolver normalmente', public._test_tentar_status(:vendedor, :X, 'resolvido') is null);
+-- Depois de reaberto, o fluxo normal volta a valer.
+select public._test_assert('X reaberto: gerente volta a resolver normalmente', public._test_tentar_status(:gerente, :X, 'resolvido') is null);
 
 -- ----------------------------------------------------------------------------
 -- Quem não pode avançar recebe só o erro da RLS; comentário continua exigido.
@@ -197,11 +198,11 @@ insert into public.casos (id, tipo_caso, motivo, descricao, vendedor_dono, criad
 reset role;
 reset request.jwt.claim.sub;
 
-select public._test_assert('W: -> Recepcionado', public._test_tentar_status(:vendedor, '21000000-0000-0000-0000-00000000000d', 'recepcionado') is null);
+select public._test_assert('W: -> Recepcionado', public._test_tentar_status(:gerente, '21000000-0000-0000-0000-00000000000d', 'recepcionado') is null);
 select public._test_assert('W: -> Em andamento interno', public._test_tentar_status(:vendedor, '21000000-0000-0000-0000-00000000000d', 'em_andamento_interno') is null);
 select public._test_assert(
   'transição válida para Resolvido sem comentário continua barrada pelo trigger de comentário',
-  public._test_tentar_status(:vendedor, '21000000-0000-0000-0000-00000000000d', 'resolvido') like 'Não é possível marcar como Resolvido sem pelo menos um comentário%'
+  public._test_tentar_status(:gerente, '21000000-0000-0000-0000-00000000000d', 'resolvido') like 'Não é possível marcar como Resolvido sem pelo menos um comentário%'
 );
 
 select 'todos os asserts de ordem das transições passaram' as status;

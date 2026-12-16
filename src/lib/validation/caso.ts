@@ -9,6 +9,8 @@ export const TIPOS_CASO: readonly TipoCaso[] = [
   "cancelamento",
   "recadastro_sem_reserva",
   "inadimplencia",
+  // Sempre por último no select.
+  "credipax",
 ];
 
 // Cancelamento é restrito a gerente/adm/adm_master — mesma regra reforçada na
@@ -47,31 +49,52 @@ const contratoNumeroSchema = numero14DigitosSchema("Contrato");
 export const contratoAdicionalSchema = contratoNumeroSchema;
 export const reciboRecadastradoSchema = numero14DigitosSchema("Recibo");
 
-// Opcional, só nos tipos de cancelamento (casos_contrato_origem_por_tipo).
-// Campo vazio no form chega como "" — vira undefined (não informado).
-const contratoOrigemSchema = z.preprocess(
-  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-  numero14DigitosSchema("Contrato de origem").optional()
-);
+/** Campo vazio no form chega como "" — vira undefined (não informado). */
+function opcional<T extends z.ZodTypeAny>(schema: T) {
+  return z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
+}
+
+// Opcional, só em inadimplência na criação (casos_contrato_origem_por_tipo
+// ainda aceita cancelamento pelos casos antigos).
+const contratoOrigemSchema = opcional(numero14DigitosSchema("Contrato de origem"));
+
+// Opcional, só em Cancelamento (casos_contrato_novo_por_tipo). Não define a filial.
+const contratoNovoSchema = opcional(numero14DigitosSchema("Novo contrato"));
+
+export const MENSAGEM_CONTRATO_NOVO_IGUAL = "O novo contrato não pode ser igual ao original";
+
+const dataSchema = (mensagemVazio: string) =>
+  z
+    .string({ message: mensagemVazio })
+    .min(1, mensagemVazio)
+    .refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), "Data inválida");
 
 /** Tipos de caso de cancelamento — os únicos que aceitam "Contrato de origem". */
 export const TIPOS_CASO_CANCELAMENTO: readonly TipoCaso[] = ["cancelamento", "inadimplencia"];
 
-const camposComuns = {
+// Comuns a todos os tipos, inclusive CREDIPAX.
+const camposBase = {
   vendedorDono: z.string().uuid("Selecione o dono do caso"),
-  contratoNumero: contratoNumeroSchema,
   clienteNome: z.string().trim().min(1, "Informe o nome completo do contratante"),
   clienteCpf: z
     .string()
     .transform(somenteDigitos)
     .refine((v) => v.length === 11, "CPF deve ter 11 dígitos")
     .refine(cpfValido, "CPF inválido"),
-  prazoVigencia: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Data inválida"),
   // Obrigatória na criação (nada pré-selecionado na tela). No banco é
   // nullable só pelos casos antigos ("Sem grau") — 20261130000002.
   prioridade: z
     .enum(["1", "2", "3", "4"], { message: "Escolha a prioridade do caso" })
     .transform((v) => Number(v) as GrauPrioridade),
+};
+
+// Todos menos CREDIPAX. O prazo de vigência não é mais pedido na criação:
+// vem ao recepcionar (gerente/adm). A data de embarque aceita qualquer data,
+// inclusive passada.
+const camposComuns = {
+  ...camposBase,
+  contratoNumero: contratoNumeroSchema,
+  dataEmbarque: dataSchema("Informe a data de embarque"),
 };
 
 // As quatro variantes espelham exatamente a constraint casos_campos_por_tipo
@@ -110,11 +133,30 @@ const inadimplencia = z.object({
   contratoOrigem: contratoOrigemSchema,
 });
 
+// CREDIPAX: só contratante, dono, prioridade e anexo (o anexo é conferido
+// no server action, antes do insert). Sem contrato, prazo, embarque,
+// motivo ou descrição (casos_campos_por_tipo / casos_contrato_numero_por_tipo).
+// Filial: a do dono; só quando o dono não tem loja (adm) vem do formulário —
+// set_caso_defaults recusa se faltar.
+const credipax = z.object({
+  ...camposBase,
+  tipoCaso: z.literal("credipax"),
+  filial: opcional(z.enum(LOJAS, { message: "Escolha a filial" })),
+});
+
+const cancelamento = alteracaoDataOuCancelamento
+  .extend({ tipoCaso: z.literal("cancelamento"), contratoNovo: contratoNovoSchema })
+  .refine((d) => !d.contratoNovo || d.contratoNovo !== d.contratoNumero, {
+    message: MENSAGEM_CONTRATO_NOVO_IGUAL,
+    path: ["contratoNovo"],
+  });
+
 export const casoSchema = z.discriminatedUnion("tipoCaso", [
   alteracaoDataOuCancelamento.extend({ tipoCaso: z.literal("alteracao_data") }),
-  alteracaoDataOuCancelamento.extend({ tipoCaso: z.literal("cancelamento"), contratoOrigem: contratoOrigemSchema }),
+  cancelamento,
   recadastroSemReserva,
   inadimplencia,
+  credipax,
 ]);
 
 export type CasoFormValues = z.infer<typeof casoSchema>;

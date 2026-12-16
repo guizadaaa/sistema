@@ -61,3 +61,16 @@ export function hrefVerTodos(modo: ModoEmAberto): string {
 export function lerModoEmAberto(valor: unknown): ModoEmAberto | undefined {
   return valor === "grau" || valor === "parado" ? valor : undefined;
 }
+
+const ESPERANDO_TERCEIRO: readonly StatusCaso[] = ["pendente_fornecedor", "pendente_cliente"];
+
+/**
+ * "Por tempo parado" em dois blocos, mantendo a ordem (mais parado
+ * primeiro): parados com a loja e esperando fornecedor/cliente.
+ */
+export function separarParados<T extends CasoEmAberto>(casos: T[]): { comALoja: T[]; esperando: T[] } {
+  return {
+    comALoja: casos.filter((c) => !ESPERANDO_TERCEIRO.includes(c.statusAtual)),
+    esperando: casos.filter((c) => ESPERANDO_TERCEIRO.includes(c.statusAtual)),
+  };
+}

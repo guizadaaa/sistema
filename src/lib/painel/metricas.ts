@@ -261,10 +261,12 @@ export async function carregarMetricasPainel(filtros: FiltrosPainel = {}): Promi
   let prazoVencendo = 0;
   const casosAtencaoPrazo: (CasoAtencaoPrazo & { diasAteVencimento: number })[] = [];
   for (const c of lista) {
+    // Sem prazo (CREDIPAX ou aguardando recebimento) nunca é vencido nem vencendo.
+    if (!c.prazo_vigencia) continue;
     const situacao = situacaoPrazoVigencia(c.prazo_vigencia);
     if (situacao === "vencido") prazoVencidos += 1;
     if (situacao === "vencendo") prazoVencendo += 1;
-    if (situacao !== "normal") {
+    if (situacao === "vencido" || situacao === "vencendo") {
       casosAtencaoPrazo.push({
         id: c.id,
         protocolo: c.protocolo,
