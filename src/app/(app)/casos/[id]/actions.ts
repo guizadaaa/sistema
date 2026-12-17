@@ -180,7 +180,6 @@ export type DadosMudancaStatus = {
   prazo?: string | null;
   fornecedor?: string | null;
   protocoloFornecedor?: string | null;
-  retornoPrevisto?: string | null;
   proposta?: string | null;
   propostaEnviadaEm?: string | null;
   resultado?: ResultadoPendenciaCliente | null;
@@ -207,7 +206,6 @@ export async function avancarStatus(
     p_prazo: texto(dados.prazo),
     p_fornecedor: texto(dados.fornecedor),
     p_protocolo_fornecedor: texto(dados.protocoloFornecedor),
-    p_retorno_previsto: texto(dados.retornoPrevisto),
     p_proposta: texto(dados.proposta),
     p_proposta_enviada_em: texto(dados.propostaEnviadaEm),
     p_resultado: dados.resultado ?? null,
@@ -242,6 +240,34 @@ export async function alterarPrazoVigencia(casoId: string, prazo: string): Promi
         error.code === "42501" || error.code === "22023"
           ? error.message
           : "Não foi possível alterar o prazo de vigência. Verifique se você tem permissão para esta ação.",
+    };
+  }
+
+  revalidatePath(`/casos/${casoId}`);
+  revalidatePath("/casos");
+  revalidatePath("/");
+  return {};
+}
+
+/**
+ * Data de embarque depois da criação (adicionar nos casos antigos ou
+ * corrigir): alterar_data_embarque (banco) só aceita adm, gerente da filial
+ * ou vendedor dono e recusa CREDIPAX; histórico (casos_embarque_historico) e
+ * auditoria vêm dos triggers.
+ */
+export async function alterarDataEmbarque(casoId: string, data: string): Promise<{ error?: string }> {
+  await requireCurrentUser();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { error: "Informe a data de embarque." };
+  const supabase = await createClient();
+
+  const { error } = await supabase.rpc("alterar_data_embarque", { p_caso_id: casoId, p_data: data });
+  if (error) {
+    console.error("Erro ao alterar data de embarque:", error);
+    return {
+      error:
+        error.code === "42501" || error.code === "22023"
+          ? error.message
+          : "Não foi possível alterar a data de embarque. Verifique se você tem permissão para esta ação.",
     };
   }
 

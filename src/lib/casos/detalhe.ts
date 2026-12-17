@@ -15,9 +15,11 @@ export type DesfechoVisivelRow = Database["public"]["Views"]["desfechos_visivel"
 type ImplicacaoRow = Database["public"]["Tables"]["implicacoes"]["Row"];
 type PrioridadeHistoricoRow = Database["public"]["Tables"]["casos_prioridade_historico"]["Row"];
 type PrazoHistoricoRow = Database["public"]["Tables"]["casos_prazo_historico"]["Row"];
+type EmbarqueHistoricoRow = Database["public"]["Tables"]["casos_embarque_historico"]["Row"];
 export type PendenciaRow = Database["public"]["Tables"]["casos_pendencias"]["Row"];
 
 export type PrazoHistoricoComNome = PrazoHistoricoRow & { alteradoPorNome: string };
+export type EmbarqueHistoricoComNome = EmbarqueHistoricoRow & { alteradoPorNome: string };
 export type PendenciaComNome = PendenciaRow & { criadoPorNome: string; encerradoPorNome: string | null };
 
 export type PrioridadeHistoricoComNome = PrioridadeHistoricoRow & { alteradoPorNome: string };
@@ -40,6 +42,8 @@ export type DetalheCaso = {
   historicoPrioridade: PrioridadeHistoricoComNome[];
   /** Definição e mudanças do prazo de vigência (de → para, quem, quando). */
   historicoPrazo: PrazoHistoricoComNome[];
+  /** Data de embarque adicionada/alterada depois da criação (de → para, quem, quando). */
+  historicoEmbarque: EmbarqueHistoricoComNome[];
   /** Entradas em Pendente fornecedor/cliente, da mais antiga à mais recente. */
   pendencias: PendenciaComNome[];
   anexos: AnexoRow[];
@@ -78,6 +82,7 @@ export async function buscarDetalheCaso(id: string): Promise<DetalheCaso | null>
     { data: implicacao, error: implicacaoError },
     { data: historicoPrioridade, error: historicoPrioridadeError },
     { data: historicoPrazo, error: historicoPrazoError },
+    { data: historicoEmbarque, error: historicoEmbarqueError },
     { data: pendencias, error: pendenciasError },
   ] = await Promise.all([
     supabase
@@ -101,6 +106,7 @@ export async function buscarDetalheCaso(id: string): Promise<DetalheCaso | null>
     supabase.from("implicacoes").select("*").eq("caso_id", id).maybeSingle(),
     supabase.from("casos_prioridade_historico").select("*").eq("caso_id", id).order("alterado_em", { ascending: true }),
     supabase.from("casos_prazo_historico").select("*").eq("caso_id", id).order("alterado_em", { ascending: true }),
+    supabase.from("casos_embarque_historico").select("*").eq("caso_id", id).order("alterado_em", { ascending: true }),
     supabase.from("casos_pendencias").select("*").eq("caso_id", id).order("inicio", { ascending: true }),
   ]);
 
@@ -113,6 +119,7 @@ export async function buscarDetalheCaso(id: string): Promise<DetalheCaso | null>
   if (implicacaoError) throw implicacaoError;
   if (historicoPrioridadeError) throw historicoPrioridadeError;
   if (historicoPrazoError) throw historicoPrazoError;
+  if (historicoEmbarqueError) throw historicoEmbarqueError;
   if (pendenciasError) throw pendenciasError;
 
   const nomesPorId = await carregarNomesUsuariosCasos(supabase, [caso.id]);
@@ -135,6 +142,10 @@ export async function buscarDetalheCaso(id: string): Promise<DetalheCaso | null>
     historico: (historico ?? []).map((h) => ({ ...h, alteradoPorNome: nomesPorId.get(h.alterado_por) ?? "—" })),
     historicoPrioridade: (historicoPrioridade ?? []).map((h) => ({ ...h, alteradoPorNome: nomesPorId.get(h.alterado_por) ?? "—" })),
     historicoPrazo: (historicoPrazo ?? []).map((h) => ({
+      ...h,
+      alteradoPorNome: h.alterado_por ? (nomesPorId.get(h.alterado_por) ?? "—") : "Sistema",
+    })),
+    historicoEmbarque: (historicoEmbarque ?? []).map((h) => ({
       ...h,
       alteradoPorNome: h.alterado_por ? (nomesPorId.get(h.alterado_por) ?? "—") : "Sistema",
     })),

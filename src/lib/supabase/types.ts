@@ -138,7 +138,7 @@ export interface Database {
           subtipo_recadastro: SubtipoRecadastro | null;
           /** Grau de prioridade; NULL = "Sem grau" (casos antigos) (20261130000002). */
           prioridade: GrauPrioridade | null;
-          /** Data de embarque (criação); nula nos casos antigos e no CREDIPAX (20261216000004). */
+          /** Data de embarque (criação; adm, gerente da filial ou vendedor dono alteram depois — 20261217000002); nula nos casos antigos sem data e no CREDIPAX. */
           data_embarque: string | null;
           /** Só Cancelamento: o novo contrato (opcional) (20261216000004). */
           contrato_novo: string | null;
@@ -393,6 +393,20 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
+      casos_embarque_historico: {
+        Row: {
+          id: string;
+          caso_id: string;
+          de: string | null;
+          para: string | null;
+          alterado_por: string | null;
+          alterado_em: string;
+        };
+        // Só escrito por trigger de casos (20261217000002).
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       casos_pendencias: {
         Row: {
           id: string;
@@ -400,6 +414,7 @@ export interface Database {
           tipo: TipoPendencia;
           fornecedor: string | null;
           protocolo_fornecedor: string | null;
+          /** Obsoleta (20261217000001): nula nas pendências novas; não é exibida. */
           retorno_previsto: string | null;
           proposta: string | null;
           proposta_enviada_em: string | null;
@@ -1203,6 +1218,10 @@ export interface Database {
         Args: { p_caso_id: string; p_prazo: string };
         Returns: undefined;
       };
+      alterar_data_embarque: {
+        Args: { p_caso_id: string; p_data: string };
+        Returns: undefined;
+      };
       desfazer_caso_credipax_sem_anexo: {
         Args: { p_caso_id: string };
         Returns: boolean;
@@ -1214,6 +1233,7 @@ export interface Database {
           p_prazo?: string | null;
           p_fornecedor?: string | null;
           p_protocolo_fornecedor?: string | null;
+          /** Ignorado pelo banco desde 20261217000001 (remover depois). */
           p_retorno_previsto?: string | null;
           p_proposta?: string | null;
           p_proposta_enviada_em?: string | null;

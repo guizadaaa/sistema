@@ -19,7 +19,6 @@ function DadosPendencia({ pendencia }: { pendencia: PendenciaComNome }) {
       <span className="text-sm break-words" data-testid="pendencia-entrada">
         Fornecedor: <strong>{pendencia.fornecedor}</strong>
         {pendencia.protocolo_fornecedor && <> · protocolo {pendencia.protocolo_fornecedor}</>}
-        {pendencia.retorno_previsto && <> · retorno previsto {formatarDataBr(pendencia.retorno_previsto)}</>}
       </span>
     );
   }

@@ -53,7 +53,7 @@ export function desfechoSugerido(resultado: ResultadoPendenciaCliente | null | u
 export type DadosExigidos = {
   /** Prazo de vigência (recepcionar; CREDIPAX não tem). */
   prazo: boolean;
-  /** Fornecedor + data prevista de retorno (entrar em Pendente fornecedor). */
+  /** Fornecedor; protocolo opcional (entrar em Pendente fornecedor). */
   fornecedor: boolean;
   /** Proposta + data de envio (entrar em Pendente cliente). */
   proposta: boolean;

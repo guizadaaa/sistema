@@ -56,3 +56,13 @@ export function podeGerenciarCaso(usuario: CurrentUser, caso: Pick<CasoParaPermi
   if (usuario.perfil === "adm" || usuario.perfil === "adm_master") return true;
   return usuario.perfil === "gerente" && usuario.filial === caso.filial;
 }
+
+/**
+ * Espelha auth_pode_alterar_embarque (20261217000002): admin, gerente da
+ * filial do caso ou vendedor dono. Decide se a tela mostra o botão
+ * Adicionar/Alterar da data de embarque — alterar_data_embarque impõe no banco.
+ */
+export function podeAlterarEmbarque(usuario: CurrentUser, caso: CasoParaPermissao): boolean {
+  if (podeGerenciarCaso(usuario, caso)) return true;
+  return usuario.perfil === "vendedor" && caso.vendedor_dono === usuario.id;
+}

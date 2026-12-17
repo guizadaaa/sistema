@@ -7,7 +7,7 @@ vi.mock("@/lib/auth/current-user", () => ({ requireCurrentUser: vi.fn().mockReso
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { avancarStatus, alterarPrazoVigencia } = await import("./actions");
+const { avancarStatus, alterarDataEmbarque, alterarPrazoVigencia } = await import("./actions");
 
 function bancoRespondendo(erro: { message: string; code?: string } | null) {
   rpcMock.mockResolvedValue({ error: erro });
@@ -59,7 +59,6 @@ describe("avancarStatus — mensagens do banco", () => {
       p_prazo: null,
       p_fornecedor: null,
       p_protocolo_fornecedor: null,
-      p_retorno_previsto: null,
       p_proposta: "Crédito de R$ 500",
       p_proposta_enviada_em: "2026-12-16",
       p_resultado: null,
@@ -78,6 +77,35 @@ describe("alterarPrazoVigencia", () => {
     bancoRespondendo({ message: "Só o gerente da filial ou o adm alteram o prazo de vigência.", code: "42501" });
     expect(await alterarPrazoVigencia("c1", "2027-01-10")).toEqual({
       error: "Só o gerente da filial ou o adm alteram o prazo de vigência.",
+    });
+  });
+});
+
+describe("alterarDataEmbarque", () => {
+  it("recusa data inválida sem ir ao banco", async () => {
+    bancoRespondendo(null);
+    expect(await alterarDataEmbarque("c1", "")).toEqual({ error: "Informe a data de embarque." });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("chama alterar_data_embarque com a data", async () => {
+    bancoRespondendo(null);
+    expect(await alterarDataEmbarque("c1", "2027-03-10")).toEqual({});
+    expect(rpcMock).toHaveBeenCalledWith("alterar_data_embarque", { p_caso_id: "c1", p_data: "2027-03-10" });
+  });
+
+  it.each([
+    ["42501", "Só o adm, o gerente da filial ou o vendedor dono do caso alteram a data de embarque."],
+    ["22023", "CREDIPAX não tem data de embarque."],
+  ])("repassa a recusa do banco (%s)", async (code, message) => {
+    bancoRespondendo({ message, code });
+    expect(await alterarDataEmbarque("c1", "2027-03-10")).toEqual({ error: message });
+  });
+
+  it("erro inesperado vira mensagem genérica", async () => {
+    bancoRespondendo({ message: "boom" });
+    expect(await alterarDataEmbarque("c1", "2027-03-10")).toEqual({
+      error: "Não foi possível alterar a data de embarque. Verifique se você tem permissão para esta ação.",
     });
   });
 });
