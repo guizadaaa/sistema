@@ -102,8 +102,6 @@ export function StatusAcoes({
     if (!novoStatus || !exigidos) return;
     if (exigidos.prazo && !dados.prazo) return setErroDialogo("Informe o prazo de vigência.");
     if (exigidos.fornecedor && !dados.fornecedor?.trim()) return setErroDialogo("Informe o fornecedor.");
-    if (exigidos.fornecedor && !dados.retornoPrevisto)
-      return setErroDialogo("Informe a data prevista de retorno do fornecedor.");
     if (exigidos.proposta && !dados.proposta?.trim()) return setErroDialogo("Informe a proposta oferecida ao cliente.");
     if (exigidos.proposta && !dados.propostaEnviadaEm) return setErroDialogo("Informe a data de envio da proposta.");
     if (exigidos.resultado && !dados.resultado) return setErroDialogo("Informe o resultado da proposta ao cliente.");
@@ -228,28 +226,15 @@ export function StatusAcoes({
                         onChange={(e) => setDados((d) => ({ ...d, fornecedor: e.target.value }))}
                       />
                     </div>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor="protocoloFornecedor">Protocolo (opcional)</Label>
-                        <Input
-                          id="protocoloFornecedor"
-                          maxLength={100}
-                          className="max-md:h-11"
-                          value={dados.protocoloFornecedor ?? ""}
-                          onChange={(e) => setDados((d) => ({ ...d, protocoloFornecedor: e.target.value }))}
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor="retornoPrevisto">Data prevista de retorno</Label>
-                        <Input
-                          id="retornoPrevisto"
-                          type="date"
-                          required
-                          className="max-md:h-11"
-                          value={dados.retornoPrevisto ?? ""}
-                          onChange={(e) => setDados((d) => ({ ...d, retornoPrevisto: e.target.value }))}
-                        />
-                      </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="protocoloFornecedor">Protocolo do fornecedor (opcional)</Label>
+                      <Input
+                        id="protocoloFornecedor"
+                        maxLength={100}
+                        className="max-md:h-11"
+                        value={dados.protocoloFornecedor ?? ""}
+                        onChange={(e) => setDados((d) => ({ ...d, protocoloFornecedor: e.target.value }))}
+                      />
                     </div>
                   </>
                 )}

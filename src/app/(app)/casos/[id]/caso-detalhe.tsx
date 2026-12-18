@@ -15,6 +15,8 @@ import { descricaoTempoPorSituacao, desfechoSugerido, tempoPorSituacao } from "@
 import { STATUS_BADGE_CLASSES } from "@/lib/status-colors";
 
 import { AnexosSecao } from "./anexos-secao";
+import { EmbarqueAcoes } from "./embarque-acoes";
+import { HistoricoEmbarque } from "./historico-embarque";
 import { HistoricoPrazo } from "./historico-prazo";
 import { HistoricoPrioridade } from "./historico-prioridade";
 import { PrazoAcoes } from "./prazo-acoes";
@@ -45,6 +47,7 @@ export function CasoDetalhe({
   ehAdmMaster,
   usuarioId,
   podeGerenciarCaso,
+  podeAlterarEmbarque,
 }: {
   detalhe: DetalheCaso;
   /** Desfecho e implicações: admin ou gerente com delegação. */
@@ -56,6 +59,8 @@ export function CasoDetalhe({
   usuarioId: string;
   /** Admin ou gerente da filial do caso: altera a prioridade e edita comentário de qualquer anexo. */
   podeGerenciarCaso: boolean;
+  /** Admin, gerente da filial ou vendedor dono: adiciona/altera a data de embarque. */
+  podeAlterarEmbarque: boolean;
 }) {
   const {
     caso,
@@ -65,6 +70,7 @@ export function CasoDetalhe({
     historico,
     historicoPrioridade,
     historicoPrazo,
+    historicoEmbarque,
     pendencias,
     anexos,
     contratosAdicionais,
@@ -155,7 +161,12 @@ export function CasoDetalhe({
               <dd>{caso.cliente_cpf}</dd>
 
               <dt className="text-muted-foreground">Data de embarque</dt>
-              <dd data-testid="data-embarque">{caso.data_embarque ? formatarData(caso.data_embarque) : "—"}</dd>
+              <dd className="flex flex-wrap items-start gap-2">
+                <span data-testid="data-embarque">{caso.data_embarque ? formatarData(caso.data_embarque) : "—"}</span>
+                {podeAlterarEmbarque && caso.tipo_caso !== "credipax" && (
+                  <EmbarqueAcoes casoId={caso.id} dataEmbarque={caso.data_embarque} />
+                )}
+              </dd>
 
               <dt className="text-muted-foreground">Prazo de vigência</dt>
               <dd className="flex flex-wrap items-start gap-2" data-testid="prazo-detalhe">
@@ -229,6 +240,7 @@ export function CasoDetalhe({
             </p>
             <Timeline historico={historico} pendencias={pendencias} />
             <HistoricoPrazo historico={historicoPrazo} />
+            <HistoricoEmbarque historico={historicoEmbarque} />
             <HistoricoPrioridade historico={historicoPrioridade} />
             <ComplementosSecao casoId={caso.id} complementos={complementos} />
             <StatusAcoes

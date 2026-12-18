@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-const { podeAvancarStatus, podeConduzirFluxo } = await import("./permissoes");
+const { podeAlterarEmbarque, podeAvancarStatus, podeConduzirFluxo } = await import("./permissoes");
 
 function usuario(perfil: CurrentUser["perfil"], filial: CurrentUser["filial"], id = "u1"): CurrentUser {
   return { id, perfil, filial } as CurrentUser;
@@ -56,5 +56,22 @@ describe("podeAvancarStatus", () => {
   it("admin sempre", async () => {
     expect(await podeAvancarStatus(usuario("adm", null, "a1"), CASO_1710_DO_U1)).toBe(true);
     expect(await podeAvancarStatus(usuario("adm_master", null, "a2"), CASO_1710_DO_U1)).toBe(true);
+  });
+});
+
+describe("podeAlterarEmbarque", () => {
+  it("adm e adm_master: qualquer caso", () => {
+    expect(podeAlterarEmbarque(usuario("adm", null, "x"), CASO_1710_DO_U1)).toBe(true);
+    expect(podeAlterarEmbarque(usuario("adm_master", null, "x"), CASO_1710_DO_U1)).toBe(true);
+  });
+
+  it("gerente: só da filial do caso", () => {
+    expect(podeAlterarEmbarque(usuario("gerente", "1710", "g"), CASO_1710_DO_U1)).toBe(true);
+    expect(podeAlterarEmbarque(usuario("gerente", "1714", "g"), CASO_1710_DO_U1)).toBe(false);
+  });
+
+  it("vendedor: só o dono do caso", () => {
+    expect(podeAlterarEmbarque(usuario("vendedor", "1710", "u1"), CASO_1710_DO_U1)).toBe(true);
+    expect(podeAlterarEmbarque(usuario("vendedor", "1710", "u2"), CASO_1710_DO_U1)).toBe(false);
   });
 });
